@@ -202,6 +202,8 @@ textarea{min-height:96px;resize:vertical}input::placeholder,textarea::placeholde
           <div class="fl"><label>Bot Token</label><input id="tg-token" type="password" placeholder="123456:ABC… (kosong = kekalkan)" autocomplete="off"></div>
           <div class="acts"><button class="b3" style="flex:1" data-a="tgon"><i class="fa-solid fa-play"></i>Save &amp; Activate</button><button class="b3 g" style="flex:1" data-a="tgoff"><i class="fa-solid fa-stop"></i>Deactivate</button></div>
           <div id="tg-msg" class="msg"></div>
+          <div class="info" style="margin-top:14px"><i class="fa-solid fa-link"></i><div>Pautkan akaun <b>admin</b> ke bot: tekan butang, buka pautan dalam Telegram. Selepas itu semua command admin keluar dalam menu bot.</div></div>
+          <button class="b3" data-a="tglink"><i class="fa-solid fa-link"></i>Link akaun admin</button><div id="tg-link" class="msg"></div>
           <div class="acts" style="margin-top:12px"><button class="bt sm d" data-a="tgrevoke"><i class="fa-solid fa-user-slash"></i>Putuskan semua akaun</button></div></div></div>
         <div class="card"><div class="ch"><div class="ic"><i class="fa-solid fa-terminal"></i></div><div class="ct">Commands</div></div><div class="cb"><pre style="white-space:pre-wrap;font:12px/1.7 var(--mono);color:var(--dim)">USER: /start /login u p /daftar u p /saldo
 /redeem KOD /push GUILD_ID [REGION] /status /logout
@@ -282,11 +284,12 @@ async function users(){const d=await api("/api/admin/users");$("users").innerHTM
 async function hist(){const d=await api("/api/admin/history");$("history").innerHTML=d.ok&&d.history&&d.history.length?d.history.map(h=>`<div class="row"><div><div class="un2">@${esc(h.username)} → ${esc(h.guild_name||h.guild_id)}</div><div class="um">${esc(h.region||"BD")} • ${+h.count||0} bots • ${h.at?new Date(h.at*1000).toLocaleString():"—"}</div></div></div>`).join(""):empty("clock-rotate-left","No history yet");applyQ()}
 
 /* aksi (event delegation: tidak ada data user di atribut onclick) */
-async function tgLoad(){const d=await api("/api/admin/telegram");if(!d.ok)return;$("tg-state").textContent=d.running?"ONLINE @"+(d.bot_username||""):(d.enabled?"STARTING…":"OFF")+(d.error?" · "+d.error:"")+(d.token_from_env?" · token dari env":"")+" · "+d.authorized_chats+" chat"}
+async function tgLoad(){const d=await api("/api/admin/telegram");if(!d.ok)return;$("tg-state").textContent=d.running?"ONLINE @"+(d.bot_username||""):(d.enabled?"STARTING…":"OFF")+(d.error?" · "+d.error:"")+(d.token_from_env?" · token dari env":"")+" · "+d.authorized_chats+" akaun ("+d.admin_chats+" admin)"}
 async function tgSet(p,okMsg){const d=await api("/api/admin/telegram",p);if(d.ok){note("tg-msg",1,okMsg+(d.error?" ("+esc(d.error)+")":""));$("tg-token").value="";tgLoad()}else note("tg-msg",0,esc(d.error||"Failed"))}
 const A={
   logout,
   tgon(){const t=$("tg-token").value.trim();tgSet(t?{token:t,enabled:true}:{enabled:true},"Bot diaktifkan")},
+  async tglink(){const d=await api("/api/admin/telegram",{make_link:true});if(d.ok&&d.link){const e=$("tg-link");e.className="msg ok";e.innerHTML=`Pautan (sah 10 minit):<br><a href="${esc(d.link.url)}" target="_blank" rel="noopener" style="color:var(--ice);word-break:break-all">${esc(d.link.url)}</a><br>atau hantar kepada bot: <code>${esc(d.link.command)}</code>`;tgLoad()}else note("tg-link",0,esc(d.error||"Failed"))},
   tgoff(){tgSet({enabled:false},"Bot dimatikan")},
   async tgrevoke(){if(!await ask("Revoke","Putuskan semua akaun web yang disambung ke bot?"))return;tgSet({revoke_chats:true},"Semua chat dibuang")},
   async bulk(a){if(a==="clear_logs"&&!await ask("Clear Logs","Hapus semua log console dari memori?"))return;if(a==="restart_all"&&!await ask("Restart All Squads","Reconnect semua squad aktif dan ulang matchmaking?"))return;
