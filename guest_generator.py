@@ -11,6 +11,7 @@ Homer / Banner / Bio auto-apply helpers added (mirrors
 "homer equip and banner.py"). Constants are filled with real values.
 """
 
+import base64
 import hmac
 import hashlib
 import re
@@ -1087,8 +1088,21 @@ class AccountGenerator:
                 if not jwt_token:
                     continue
 
-                if not server_url_raw:
-                    api.send_choose_region(jwt_token, region)
+                _jreg = ""
+                try:
+                    _pp = str(jwt_token).split(".")[1]
+                    _pp += "=" * (-len(_pp) % 4)
+                    _jc = json.loads(base64.urlsafe_b64decode(_pp))
+                    _jreg = str(_jc.get("lock_region") or _jc.get("noti_region") or "").upper()
+                except Exception:
+                    pass
+                _region_mismatch = bool(_jreg) and _jreg != region.upper()
+                if _region_mismatch:
+                    print(f"[GEN] {uid}: server assigned region {_jreg}, wanted {region.upper()} - sending ChooseRegion", flush=True)
+                if not server_url_raw or _region_mismatch:
+                    _cr_ok = api.send_choose_region(jwt_token, region)
+                    if _region_mismatch:
+                        print(f"[GEN] {uid}: ChooseRegion {'ok' if _cr_ok else 'refused'}", flush=True)
                     for _login_att2 in range(3):
                         mp2, _ = build_login_and_data_payloads(
                             access_token, open_id, platform, game_version, lang, region,
