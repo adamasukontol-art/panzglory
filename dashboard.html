@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080c">
-<title>CGU GLORY — Panel</title>
+<title>PANZX GLORY — Panel</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <style>
@@ -122,7 +122,7 @@ option{background:var(--s2)}input:focus,select:focus{border-color:var(--fire);bo
 </head>
 <body>
 <div class="topbar">
-  <div class="tb-l"><div class="tb-logo"><i class="fa-solid fa-shield-halved"></i></div><div class="tb-brand">CGU<span> GLORY</span></div><span class="pill pro"><i class="fa-solid fa-crown"></i>PRO</span></div>
+  <div class="tb-l"><div class="tb-logo"><i class="fa-solid fa-shield-halved"></i></div><div class="tb-brand">PANZX<span> GLORY</span></div><span class="pill pro"><i class="fa-solid fa-crown"></i>PRO</span></div>
   <div class="tb-r"><span class="pill"><i class="fa-solid fa-coins"></i><span id="cv">0</span></span><button class="avatar" id="av" onclick="$('am').classList.toggle('on')">U</button></div>
 </div>
 <div class="amenu" id="am"><div id="au">@user</div><button onclick="tab('account');$('am').classList.remove('on')"><i class="fa-solid fa-gear"></i>Account</button><button class="dg" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i>Logout</button></div>
@@ -160,7 +160,7 @@ option{background:var(--s2)}input:focus,select:focus{border-color:var(--fire);bo
 </div>
 
 <div class="page" id="p-coupons"><div class="card"><div class="ch"><div class="ic"><i class="fa-solid fa-ticket"></i></div><div class="ct">Redeem Coupon</div></div>
-  <div class="field" style="margin-bottom:14px"><label>Coupon Code</label><input id="cin" placeholder="CGU-XXXXXXXX" style="text-transform:uppercase"></div>
+  <div class="field" style="margin-bottom:14px"><label>Coupon Code</label><input id="cin" placeholder="PANZX-XXXXXXXX" style="text-transform:uppercase"></div>
   <button class="btn3d" onclick="redeem()"><i class="fa-solid fa-check"></i>Redeem Code</button><div id="rm" class="msg"></div></div></div>
 
 <div class="page" id="p-history"><div class="card"><div class="ch"><div class="ic"><i class="fa-solid fa-clock-rotate-left"></i></div><div class="ct">Launch History</div></div><div id="hl2"></div></div></div>
@@ -302,8 +302,8 @@ async function squad(g,c){const d=await api("/api/user/squad_info?group_id="+enc
   $("sqb").innerHTML=bs.length?bs.map(b=>{const tk=b.token||"",ts=tk.length>28?tk.slice(0,14)+"…"+tk.slice(-10):tk;return `<div class="sb"><div class="sbt"><div class="ic">${esc((b.nickname||"B")[0].toUpperCase())}</div><div style="flex:1"><b>${esc(b.nickname)}</b><div style="font-size:11.5px;color:var(--mut)">Level ${+b.level||0} · ${esc(b.region)}</div></div></div>${row(b.account_id,b.account_id,"Account ID")}${row(b.auth_uid,b.auth_uid,"UID")}${row(b.password,b.password,"Password")}<div class="sr2"><div class="k2">JWT</div><div class="v2" style="font-size:10px">${esc(ts||"—")}</div><button class="cp" data-c="${esc(tk)}" data-l="JWT" onclick="cpy(this)"><i class="fa-regular fa-copy"></i></button></div></div>`}).join(""):'<div class="empty"><div class="bx"><i class="fa-solid fa-robot"></i></div><b>Tidak ada bot</b></div>';
   $("m-sq").classList.add("on")}
 async function cpy(b){const v=b.dataset.c||"";let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch(_){const f=document.createElement("textarea");f.value=v;f.style.cssText="position:fixed;opacity:0";document.body.appendChild(f);f.select();try{ok=document.execCommand("copy")}catch(_){}f.remove()}toast(ok?b.dataset.l+" tersalin":"Gagal menyalin",ok?"success":"error")}
-function dl(){if(!sqx||!sqx.bots.length)return;const L=["CGU GLORY — SQUAD INFO","Guild ID: "+sqx.id,""];sqx.bots.forEach((b,i)=>L.push("BOT "+(i+1),"Name: "+b.nickname,"Level: "+b.level,"Region: "+b.region,"Account ID: "+b.account_id,"UID: "+b.auth_uid,"Password: "+b.password,"JWT Token: "+b.token,""));
-  const u=URL.createObjectURL(new Blob(["\ufeff"+L.join("\r\n")],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download="CGU-GLORY-Squad-"+(sqx.id.replace(/[^a-z0-9_-]/gi,"_")||"info")+".txt";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1200);toast("File diunduh","success")}
+function dl(){if(!sqx||!sqx.bots.length)return;const L=["PANZX GLORY — SQUAD INFO","Guild ID: "+sqx.id,""];sqx.bots.forEach((b,i)=>L.push("BOT "+(i+1),"Name: "+b.nickname,"Level: "+b.level,"Region: "+b.region,"Account ID: "+b.account_id,"UID: "+b.auth_uid,"Password: "+b.password,"JWT Token: "+b.token,""));
+  const u=URL.createObjectURL(new Blob(["\ufeff"+L.join("\r\n")],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download="PANZX-GLORY-Squad-"+(sqx.id.replace(/[^a-z0-9_-]/gi,"_")||"info")+".txt";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1200);toast("File diunduh","success")}
 
 function prog(m,ft){const step=+(m&&m.step)||1,tot=+(m&&m.total)||ft||4,dn=+(m&&m.done)||0;
   $("s1").className="stp "+(step>1?"dn":"on");$("l1").className="ln "+(step>1?"dn":"");$("s2").className="stp "+(step>=3?"dn":step===2?"on":"");$("l2").className="ln "+(step>=3?"dn":"");$("s3").className="stp "+(step>=3?"on":"");

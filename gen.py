@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # ═══════════════════════════════════════════════════════════════════════════
-#   CGU TEAM & B10 TEAM FAST GENERATE V2.0
-#   CGU TEAM x B10 TEAM PREMIUM
+#   PANZX TEAM & B10 TEAM FAST GENERATE V2.0
+#   PANZX TEAM x B10 TEAM PREMIUM
 # ═══════════════════════════════════════════════════════════════════════════
 import os, sys, time, json, random, string, hmac, hashlib, subprocess, secrets
 from typing import Dict, Optional, Any
@@ -58,8 +58,8 @@ def _render_banner(offset=0.0):
     for line in _banner_art(offset):
         sys.stdout.write(line + "\033[K\n")
     sys.stdout.write(f"{C.BLUE}╔══════════════════════════════════════════════════╗{C.END}\033[K\n")
-    sys.stdout.write(f"{C.BLUE}║{C.BOLD}{C.WHITE}      CGU TEAM  x  B10 TEAM  FAST GENERATE       {C.END}{C.BLUE}║{C.END}\033[K\n")
-    sys.stdout.write(f"{C.BLUE}║{C.CYAN}          CGU TEAM PREMIUM GENERATOR              {C.BLUE}║{C.END}\033[K\n")
+    sys.stdout.write(f"{C.BLUE}║{C.BOLD}{C.WHITE}      PANZX TEAM  x  B10 TEAM  FAST GENERATE       {C.END}{C.BLUE}║{C.END}\033[K\n")
+    sys.stdout.write(f"{C.BLUE}║{C.CYAN}          PANZX TEAM PREMIUM GENERATOR              {C.BLUE}║{C.END}\033[K\n")
     sys.stdout.write(f"{C.BLUE}╚══════════════════════════════════════════════════╝{C.END}\033[K\n")
     sys.stdout.write(f"{C.DIM}────────────────────────────────────────────────────{C.END}\033[K\n")
     sys.stdout.flush()
@@ -99,7 +99,7 @@ class Config:
     AES_KEY = bytes([89, 103, 38, 116, 99, 37, 68, 69, 117, 104, 54, 37, 90, 99, 94, 56])
     AES_IV  = bytes([54, 111, 121, 90, 68, 114, 50, 50, 69, 51, 121, 99, 104, 106, 77, 37])
     
-    NAME_PREFIX = "CGU_"
+    NAME_PREFIX = "PANZX_"
     GEN_COUNT = 4
     DEFAULT_REGION = "BD"
     REGION_LANG = {
@@ -252,10 +252,10 @@ def xor_open_id(open_id: str) -> bytes:
 def _ags_generate_password() -> str:
     suffix_chars = string.ascii_uppercase + string.digits
     suffix = "".join(secrets.choice(suffix_chars) for _ in range(5))
-    return f"CGU{suffix}"
+    return f"PANZX{suffix}"
 
 def build_custom_name(prefix: str) -> str:
-    base = prefix.upper() if prefix else "CGU_"
+    base = prefix.upper() if prefix else "PANZX_"
     random_chars = ''.join(random.choices(string.ascii_lowercase, k=4))
     return f"{base}{random_chars}"
 
@@ -564,7 +564,7 @@ def activate_existing_account(uid, password, ingame_uid, region) -> bool:
 def generate_accounts_menu():
     regions = list(Config.REGION_LANG.keys())
     print(f"\n{C.BLUE}╔══════════════════════════════════════════════════╗{C.END}")
-    print(f"{C.BLUE}║{C.CYAN}          CGU TEAM x B10 TEAM FAST GENERATE      {C.BLUE}║{C.END}")
+    print(f"{C.BLUE}║{C.CYAN}          PANZX TEAM x B10 TEAM FAST GENERATE      {C.BLUE}║{C.END}")
     print(f"{C.BLUE}╠══════════════════════════════════════════════════╣{C.END}")
     print(f"{C.BLUE}║{C.WHITE}  Available: {C.CYAN}{', '.join(regions)}{C.BLUE}║{C.END}")
     print(f"{C.BLUE}║{C.WHITE}  Default:   {C.CYAN}{Config.DEFAULT_REGION}{C.BLUE}                          ║{C.END}")
@@ -630,7 +630,7 @@ def load_and_activate_menu():
         return
     
     print(f"\n{C.BLUE}╔══════════════════════════════════════════════════╗{C.END}")
-    print(f"{C.BLUE}║{C.CYAN}         CGU TEAM LOAD & ACTIVATE                 {C.BLUE}║{C.END}")
+    print(f"{C.BLUE}║{C.CYAN}         PANZX TEAM LOAD & ACTIVATE                 {C.BLUE}║{C.END}")
     print(f"{C.BLUE}╠══════════════════════════════════════════════════╣{C.END}")
     print(f"{C.BLUE}║{C.WHITE}  Total Accounts: {C.CYAN}{len(accounts)}{C.BLUE}                        ║{C.END}")
     print(f"{C.BLUE}╚══════════════════════════════════════════════════╝{C.END}")
@@ -689,7 +689,7 @@ def view_saved_accounts_menu():
         return
     
     print(f"\n{C.BLUE}╔══════════════════════════════════════════════════╗{C.END}")
-    print(f"{C.BLUE}║{C.CYAN}       CGU TEAM SAVED ACCOUNTS ({len(accounts)})           {C.BLUE}║{C.END}")
+    print(f"{C.BLUE}║{C.CYAN}       PANZX TEAM SAVED ACCOUNTS ({len(accounts)})           {C.BLUE}║{C.END}")
     print(f"{C.BLUE}╠══════════════════════════════════════════════════╣{C.END}")
     for i, acc in enumerate(accounts, 1):
         name = acc.get("name", "Unknown")
@@ -701,7 +701,7 @@ def main():
     
     while True:
         print(f"\n{C.BLUE}╔══════════════════════════════════════════════════╗{C.END}")
-        print(f"{C.BLUE}║{C.CYAN}        CGU TEAM x B10 TEAM FAST GENERATE         {C.BLUE}║{C.END}")
+        print(f"{C.BLUE}║{C.CYAN}        PANZX TEAM x B10 TEAM FAST GENERATE         {C.BLUE}║{C.END}")
         print(f"{C.BLUE}╠══════════════════════════════════════════════════╣{C.END}")
         print(f"{C.BLUE}║{C.WHITE}  [1] {C.CYAN}GENERATE ACCOUNT                        {C.BLUE}║{C.END}")
         print(f"{C.BLUE}║{C.WHITE}  [2] {C.CYAN}LOAD & ACTIVATE                         {C.BLUE}║{C.END}")
