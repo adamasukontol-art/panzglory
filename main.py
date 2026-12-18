@@ -69,6 +69,7 @@ import StartMatch_pb2
 import reqClan_pb2
 import infoClan_pb2
 from message_ids import MESSAGE_ID_TO_NAME
+import tg_bot
 from guest_generator import AccountGenerator, build_login_and_data_payloads
 
 # ==================== CONFIGURATION ====================
@@ -93,7 +94,8 @@ os.makedirs(TEMPLATES_DIR, exist_ok=True)
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
 TOKEN_CACHE_TTL = 21600
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "xnxxcgu")
+ADMIN_USERNAME = "admin"
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "ipanzz1211")
 
 # Battle Royale Configuration (Strictly BR Mode)
 BR_MODE_ID = 1
@@ -2409,8 +2411,14 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
 
 
 # ==================== WEB HANDLERS & ROUTING ====================
+def _page_path(name: str) -> str:
+    """HTML pages live in templates/ if present, otherwise next to main.py."""
+    p = os.path.join(TEMPLATES_DIR, name)
+    return p if os.path.exists(p) else os.path.join(CURRENT_DIR, name)
+
+
 async def serve_index(request):
-    path = os.path.join(TEMPLATES_DIR, "index.html")
+    path = _page_path("index.html")
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return aiohttp.web.Response(text=f.read(), content_type="text/html")
@@ -2418,7 +2426,7 @@ async def serve_index(request):
 
 
 async def serve_dashboard(request):
-    path = os.path.join(TEMPLATES_DIR, "dashboard.html")
+    path = _page_path("dashboard.html")
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return aiohttp.web.Response(text=f.read(), content_type="text/html")
@@ -2426,7 +2434,7 @@ async def serve_dashboard(request):
 
 
 async def serve_login(request):
-    path = os.path.join(TEMPLATES_DIR, "login.html")
+    path = _page_path("login.html")
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return aiohttp.web.Response(text=f.read(), content_type="text/html")
@@ -2434,7 +2442,7 @@ async def serve_login(request):
 
 
 async def serve_admin(request):
-    path = os.path.join(TEMPLATES_DIR, "admin.html")
+    path = _page_path("admin.html")
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return aiohttp.web.Response(text=f.read(), content_type="text/html")
@@ -3606,8 +3614,8 @@ async def api_clan_reset_baseline(request):
 async def api_admin_login(request):
     try:
         body = await request.json()
-        if str(body.get("password", "")) != ADMIN_PASSWORD:
-            return aiohttp.web.json_response({"ok": False, "error": "Incorrect admin password"})
+        if str(body.get("username", ADMIN_USERNAME)).strip().lower() != ADMIN_USERNAME or str(body.get("password", "")) != ADMIN_PASSWORD:
+            return aiohttp.web.json_response({"ok": False, "error": "Incorrect admin username or password"})
         token = _make_session_token()
         _sessions[token] = {"username": "__admin__", "is_admin": True, "created": time.time()}
         resp = aiohttp.web.json_response({"ok": True})
@@ -3895,6 +3903,72 @@ async def api_admin_history(request):
     return aiohttp.web.json_response({"ok": True, "history": rows[:500]})
 
 
+# ==================== TELEGRAM BOT CONTROL ====================
+_tg_instance = None
+
+
+def _tg_get() -> "tg_bot.TelegramBot":
+    global _tg_instance
+    if _tg_instance is None:
+        tok = _make_session_token()
+        _sessions[tok] = {"username": "__admin__", "is_admin": True, "created": time.time()}
+        _tg_instance = tg_bot.TelegramBot(
+            f"http://127.0.0.1:{WEB_PORT}", tok, ADMIN_USERNAME, ADMIN_PASSWORD,
+            log=lambda m: print_info(m))
+    return _tg_instance
+
+
+def _tg_status() -> dict:
+    cfg = tg_bot.load_config()
+    bot = _tg_get()
+    return {
+        "ok": True,
+        "enabled": bool(cfg.get("enabled")),
+        "running": bot.running,
+        "has_token": bool(tg_bot.effective_token(cfg)),
+        "token_from_env": bool(os.environ.get("TELEGRAM_BOT_TOKEN")),
+        "bot_username": bot.username,
+        "error": bot.error,
+        "authorized_chats": len(cfg.get("chats", [])),
+    }
+
+
+async def tg_apply():
+    cfg = tg_bot.load_config()
+    bot = _tg_get()
+    if cfg.get("enabled") and tg_bot.effective_token(cfg):
+        if bot.running:
+            await bot.stop()
+        bot.username = ""
+        bot.start()
+    else:
+        await bot.stop()
+
+
+async def api_admin_telegram(request):
+    s = _current_user(request)
+    if not s or not s.get("is_admin"):
+        return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"})
+    if request.method == "POST":
+        body = await request.json()
+        cfg = tg_bot.load_config()
+        if "token" in body:
+            tok = str(body.get("token") or "").strip()
+            if tok and ":" not in tok:
+                return aiohttp.web.json_response({"ok": False, "error": "Token tidak sah"})
+            cfg["token"] = tok
+        if "enabled" in body:
+            cfg["enabled"] = bool(body["enabled"])
+        if body.get("revoke_chats"):
+            cfg["chats"] = []
+        if cfg["enabled"] and not tg_bot.effective_token(cfg):
+            return aiohttp.web.json_response({"ok": False, "error": "Masukkan token bot dahulu"})
+        tg_bot.save_config(cfg)
+        await tg_apply()
+        await asyncio.sleep(1.5)
+    return aiohttp.web.json_response(_tg_status())
+
+
 # ==================== WEB APPLICATION INITIALIZATION ====================
 def create_web_app() -> aiohttp.web.Application:
     app = aiohttp.web.Application()
@@ -3903,6 +3977,8 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_get("/", serve_index)
     app.router.add_get("/login", serve_login)
     app.router.add_get("/dashboard", serve_dashboard)
+    app.router.add_get("/index", serve_index)
+    app.router.add_get("/admin", serve_admin)
     app.router.add_get("/admin-panel", serve_admin)
     app.router.add_get("/admin-panel/", serve_admin)
 
@@ -3961,6 +4037,8 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_post("/api/admin/settings", api_admin_settings)
     app.router.add_post("/api/admin/bulk", api_admin_bulk_action)
     app.router.add_get("/api/admin/logs", api_admin_logs)
+    app.router.add_get("/api/admin/telegram", api_admin_telegram)
+    app.router.add_post("/api/admin/telegram", api_admin_telegram)
 
     return app
 
@@ -3982,6 +4060,13 @@ async def main():
     print_info(f"Guild Dashboard  : http://localhost:{WEB_PORT}/dashboard")
     print_info(f"Live Console     : http://localhost:{WEB_PORT}/index")
     print_info(f"Admin Panel      : http://localhost:{WEB_PORT}/admin-panel")
+
+    try:
+        _cfg = tg_bot.load_config()
+        if _cfg.get("enabled") and tg_bot.effective_token(_cfg):
+            await tg_apply()
+    except Exception as _e:
+        print_warning(f"Telegram bot not started: {_e}")
 
     # Autoload active squad files
     existing_teams = load_all_team_files()
