@@ -194,25 +194,26 @@ textarea{min-height:96px;resize:vertical}input::placeholder,textarea::placeholde
       <section class="pg" id="pg-history"><div class="card"><div class="ch"><div class="ic"><i class="fa-solid fa-clock-rotate-left"></i></div><div class="ct">Launch History (all users)</div></div><div class="scroll" id="history" style="max-height:65svh"><div class="empty"><i class="fa-solid fa-clock-rotate-left"></i>Loading…</div></div></div></section>
 
       <section class="pg" id="pg-dashboard"><div class="card"><iframe data-src="/dashboard" title="Guild Dashboard" style="width:100%;height:78svh;border:0;background:#07080c"></iframe></div></section>
-      <section class="pg" id="pg-console"><div class="card"><iframe data-src="/index" title="Live Console" style="width:100%;height:78svh;border:0;background:#07080c"></iframe></div></section>
       <section class="pg" id="pg-portal"><div class="card"><iframe data-src="/login" title="User Portal" style="width:100%;height:78svh;border:0;background:#07080c"></iframe></div></section>
 
       <section class="pg" id="pg-telegram"><div class="grid">
         <div class="card"><div class="ch"><div class="ic"><i class="fa-solid fa-paper-plane"></i></div><div class="ct">Telegram Bot</div><span class="sp cf" id="tg-state">...</span></div><div class="cb">
-          <div class="info"><i class="fa-solid fa-circle-info"></i><div>Buat bot di @BotFather, tampal token di sini, kemudian Aktifkan. Dalam Telegram hantar <b>/login password-admin</b> kepada bot, lalu <b>/help</b>.</div></div>
+          <div class="info"><i class="fa-solid fa-circle-info"></i><div>Buat bot di @BotFather, tampal token di sini, kemudian Aktifkan. Dalam Telegram hantar <b>/login admin password-admin</b> untuk jadi admin; user biasa guna <b>/login username password</b> untuk push &amp; tolak baki web.</div></div>
           <div class="fl"><label>Bot Token</label><input id="tg-token" type="password" placeholder="123456:ABC… (kosong = kekalkan)" autocomplete="off"></div>
           <div class="acts"><button class="b3" style="flex:1" data-a="tgon"><i class="fa-solid fa-play"></i>Save &amp; Activate</button><button class="b3 g" style="flex:1" data-a="tgoff"><i class="fa-solid fa-stop"></i>Deactivate</button></div>
           <div id="tg-msg" class="msg"></div>
-          <div class="acts" style="margin-top:12px"><button class="bt sm d" data-a="tgrevoke"><i class="fa-solid fa-user-slash"></i>Revoke semua chat</button></div></div></div>
-        <div class="card"><div class="ch"><div class="ic"><i class="fa-solid fa-terminal"></i></div><div class="ct">Commands</div></div><div class="cb"><pre style="white-space:pre-wrap;font:12px/1.7 var(--mono);color:var(--dim)">/login &lt;password&gt;   /logout
-/ping /stats /squads /logs [n] /history /settings
-/users /newuser &lt;u&gt; &lt;p&gt; [cr] /resetpw &lt;u&gt; &lt;p&gt;
-/setcredits &lt;u&gt; &lt;n&gt; /addcredits &lt;u&gt; &lt;n&gt; /deluser &lt;u&gt;
-/coupons /coupon &lt;cr&gt; [qty] /delcoupon &lt;code&gt; /clearused
-/notices /notice &lt;title&gt; | &lt;msg&gt; /delnotice &lt;id&gt;
-/pauseall /resumeall /restartall /syncguilds /clearlogs
-/squadpause|squadrestart|squaddelete &lt;gid&gt;
-/tune &lt;max_parallel&gt; [idle_timeout]</pre></div></div>
+          <div class="acts" style="margin-top:12px"><button class="bt sm d" data-a="tgrevoke"><i class="fa-solid fa-user-slash"></i>Putuskan semua akaun</button></div></div></div>
+        <div class="card"><div class="ch"><div class="ic"><i class="fa-solid fa-terminal"></i></div><div class="ct">Commands</div></div><div class="cb"><pre style="white-space:pre-wrap;font:12px/1.7 var(--mono);color:var(--dim)">USER: /start /login u p /daftar u p /saldo
+/redeem KOD /push GUILD_ID [REGION] /status /logout
+
+ADMIN (akaun admin sahaja):
+/admin /pushes /logs [n] /logs on|off
+/addcredit TG_ID_ATAU_USERNAME JUMLAH
+/users /newuser /resetpw /setcredits /deluser
+/coupons /coupon /delcoupon /clearused
+/notices /notice /delnotice
+/pauseall /resumeall /restartall /syncguilds
+/squadpause|squadrestart|squaddelete GID /tune</pre></div></div>
       </div></section>
     </main>
   </div>
@@ -226,7 +227,7 @@ textarea{min-height:96px;resize:vertical}input::placeholder,textarea::placeholde
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 const J={"Content-Type":"application/json"};
-const PAGES={overview:["Overview","chart-pie"],tools:["Tools & Engine","wand-magic-sparkles"],coupons:["Coupons","ticket"],logs:["Live Logs","terminal"],users:["Users","users"],history:["Launch History","clock-rotate-left"],dashboard:["Guild Dashboard","gauge-high"],console:["Live Console","display"],portal:["User Portal","house-user"],telegram:["Telegram Bot","paper-plane"]};
+const PAGES={overview:["Overview","chart-pie"],tools:["Tools & Engine","wand-magic-sparkles"],coupons:["Coupons","ticket"],logs:["Live Logs","terminal"],users:["Users","users"],history:["Launch History","clock-rotate-left"],dashboard:["Guild Dashboard","gauge-high"],portal:["User Portal","house-user"],telegram:["Telegram Bot","paper-plane"]};
 let cpf="all",lgf="all",timer=null;
 
 function toast(m,t="info"){const e=document.createElement("div");e.className="toast "+t;e.textContent=m;$("tw").appendChild(e);setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.remove(),300)},3000)}
@@ -235,7 +236,7 @@ const note=(id,ok,t)=>{const m=$(id);m.className="msg "+(ok?"ok":"er");m.innerHT
 const empty=(i,t)=>`<div class="empty"><i class="fa-solid fa-${i}"></i>${t}</div>`;
 
 /* nav */
-const SHORT={overview:"Overview",tools:"Tools",coupons:"Coupons",logs:"Logs",users:"Users",history:"History",dashboard:"Dashboard",console:"Console",portal:"Portal",telegram:"Telegram"};
+const SHORT={overview:"Overview",tools:"Tools",coupons:"Coupons",logs:"Logs",users:"Users",history:"History",dashboard:"Dashboard",portal:"Portal",telegram:"Telegram"};
 const navH=Object.entries(PAGES).map(([k,[t,i]])=>[k,SHORT[k],i]);
 $("sn").innerHTML=navH.map(([k,t,i])=>`<button type="button" data-page="${k}"><i class="fa-solid fa-${i}"></i>${t}</button>`).join("");
 $("dock").innerHTML=navH.map(([k,t,i])=>`<button type="button" data-page="${k}"><i class="fa-solid fa-${i}"></i>${t}</button>`).join("");
@@ -287,7 +288,7 @@ const A={
   logout,
   tgon(){const t=$("tg-token").value.trim();tgSet(t?{token:t,enabled:true}:{enabled:true},"Bot diaktifkan")},
   tgoff(){tgSet({enabled:false},"Bot dimatikan")},
-  async tgrevoke(){if(!await ask("Revoke","Buang akses semua chat Telegram?"))return;tgSet({revoke_chats:true},"Semua chat dibuang")},
+  async tgrevoke(){if(!await ask("Revoke","Putuskan semua akaun web yang disambung ke bot?"))return;tgSet({revoke_chats:true},"Semua chat dibuang")},
   async bulk(a){if(a==="clear_logs"&&!await ask("Clear Logs","Hapus semua log console dari memori?"))return;if(a==="restart_all"&&!await ask("Restart All Squads","Reconnect semua squad aktif dan ulang matchmaking?"))return;
     const d=await api("/api/admin/bulk",{action:a});toast(d.ok?(a==="sync_guilds"?`Synced ${d.synced||0} guilds`:a==="restart_all"?`Restarted ${d.restarted||0} bots`:`Action ${a} done`):(d.error||"Failed"),d.ok?"success":"error");refreshAll()},
   async tpause(g){await api("/api/team/action",{group_id:g,action:"toggle_pause"});toast("Updated #"+g,"success");setTimeout(refreshAll,500)},
