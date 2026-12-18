@@ -735,16 +735,19 @@ class GarenaClient:
             try:
                 r = self.session.post(url, data=body, headers=headers, timeout=15, verify=False)
                 if r.status_code != 200:
+                    print(f"[GEN] register_guest HTTP {r.status_code}: {r.text[:120]}", flush=True)
                     time.sleep(0.1)
                     continue
                 d = r.json()
                 if d.get("code") != 0:
+                    print(f"[GEN] register_guest rejected: {str(d)[:160]}", flush=True)
                     time.sleep(0.1)
                     continue
                 uid = d.get("data", {}).get("uid")
                 if uid:
                     return str(uid)
-            except Exception:
+            except Exception as _e:
+                print(f"[GEN] register_guest error: {_e}", flush=True)
                 time.sleep(0.1)
         return None
 
@@ -768,6 +771,7 @@ class GarenaClient:
             try:
                 r = self.session.post(url, data=payload, headers=headers, timeout=30, verify=False)
                 if r.status_code != 200:
+                    print(f"[GEN] get_token HTTP {r.status_code}: {r.text[:120]}", flush=True)
                     time.sleep(0.1)
                     continue
                 d = r.json()
@@ -775,7 +779,8 @@ class GarenaClient:
                 oi = d.get("open_id")
                 if at and oi:
                     return {"access_token": at, "open_id": oi, "platform": 4}
-            except Exception:
+            except Exception as _e:
+                print(f"[GEN] get_token error: {_e}", flush=True)
                 time.sleep(0.1)
         return None
 
@@ -816,6 +821,7 @@ class GarenaClient:
             try:
                 r = self.session.post(Config.URL_MAJOR_REGISTER, data=encrypted, headers=headers, timeout=30, verify=False)
                 if r.status_code != 200:
+                    print(f"[GEN] major_register HTTP {r.status_code}: {r.text[:120]}", flush=True)
                     time.sleep(0.1)
                     continue
                 proto = decode_protobuf_dict(r.content)
@@ -1028,10 +1034,12 @@ class AccountGenerator:
 
                 uid = api.register_guest(password)
                 if not uid:
+                    print("[GEN] step failed: register_guest", flush=True)
                     continue
 
                 tok = api.get_token(uid, password)
                 if not tok:
+                    print(f"[GEN] step failed: get_token ({uid})", flush=True)
                     continue
 
                 open_id = tok["open_id"]
@@ -1064,6 +1072,7 @@ class AccountGenerator:
                     }
                     account_id = api.send_major_register(nick, access_token, open_id, region)
                 if not account_id:
+                    print(f"[GEN] step failed: major_register ({uid})", flush=True)
                     continue
 
                 api.send_newbie(int(account_id), 3)
@@ -1080,6 +1089,7 @@ class AccountGenerator:
                     time.sleep(0.01)
 
                 if not res_json:
+                    print(f"[GEN] step failed: major_login ({uid})", flush=True)
                     continue
 
                 jwt_token = _gd(res_json, 8)
