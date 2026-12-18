@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080c">
-<title>CGU GLORY — Admin Panel</title>
+<title>PANZX GLORY — Admin Panel</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <style>
@@ -113,6 +113,7 @@ textarea{min-height:96px;resize:vertical}input::placeholder,textarea::placeholde
 #pm{margin-bottom:14px;font-size:13px;line-height:1.55;color:var(--dim)}#pi{display:none;margin-bottom:14px}
 .pbt{display:grid;grid-template-columns:1fr 1fr;gap:9px}.pbt button{height:44px;border-radius:12px;font-weight:700;background:var(--s3)}.pbt #py{background:var(--err);color:#fff;box-shadow:0 4px 0 #8a2030}
 
+.dock{overflow-x:auto}.dock button{flex:0 0 auto;min-width:64px}
 @media(max-width:1100px){.ov{grid-template-columns:1fr}}
 @media(max-width:920px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.eg,#cu .eg{grid-template-columns:1fr}.pt{width:100%}.pt .sr{flex:1;width:auto}.scroll{max-height:50svh;padding:10px}.cb{padding:14px}}
@@ -120,8 +121,9 @@ textarea{min-height:96px;resize:vertical}input::placeholder,textarea::placeholde
 </head>
 <body>
 <div id="ls"><div class="lc">
-  <div class="lh"><div class="lg"><img src="../assets/guild-emblem.png?v=3" alt=""></div><div><div class="lt">CGU<span> ADMIN</span></div><div class="ls">Master Access</div></div></div>
+  <div class="lh"><div class="lg"><img src="../assets/guild-emblem.png?v=3" alt=""></div><div><div class="lt">PANZX<span> ADMIN</span></div><div class="ls">Master Access</div></div></div>
   <form id="lform">
+    <div class="lf"><i class="fa-solid fa-user"></i><input id="un" type="text" value="admin" placeholder="USERNAME" autocomplete="username" required aria-label="Admin username" style="padding-right:14px"></div>
     <div class="lf"><i class="fa-solid fa-lock"></i><input id="pw" type="password" placeholder="ADMIN PASSWORD" autocomplete="current-password" required aria-label="Admin password"><button class="eye" id="eye" type="button" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye"></i></button></div>
     <div id="lerr" class="lerr" role="alert"></div>
     <button class="b3" id="lbtn" type="submit"><i class="fa-solid fa-unlock"></i> Unlock Admin</button>
@@ -131,14 +133,14 @@ textarea{min-height:96px;resize:vertical}input::placeholder,textarea::placeholde
 
 <div id="ac"><div class="app">
   <aside class="side">
-    <div class="br"><div class="bl"><img src="../assets/guild-emblem.png?v=3" alt=""></div><div><div class="bn">CGU<span> ADMIN</span></div><div class="bs">Master Control</div></div></div>
+    <div class="br"><div class="bl"><img src="../assets/guild-emblem.png?v=3" alt=""></div><div><div class="bn">PANZX<span> ADMIN</span></div><div class="bs">Master Control</div></div></div>
     <nav class="sn" id="sn"></nav>
     <div class="sf"><button class="b3 g" type="button" data-a="logout"><i class="fa-solid fa-right-from-bracket"></i>Exit</button></div>
   </aside>
   <div>
-    <div class="top"><div class="br"><div class="bl"><img src="../assets/guild-emblem.png?v=3" alt=""></div><div><div class="bn">CGU<span> ADMIN</span></div><div class="bs">Master Control</div></div></div><button class="bt d" type="button" data-a="logout"><i class="fa-solid fa-right-from-bracket"></i>Exit</button></div>
+    <div class="top"><div class="br"><div class="bl"><img src="../assets/guild-emblem.png?v=3" alt=""></div><div><div class="bn">PANZX<span> ADMIN</span></div><div class="bs">Master Control</div></div></div><button class="bt d" type="button" data-a="logout"><i class="fa-solid fa-right-from-bracket"></i>Exit</button></div>
     <main class="main">
-      <div class="pb"><div><div class="pk">CGU Glory · Administrasi</div><h1 id="ptitle">Overview</h1></div>
+      <div class="pb"><div><div class="pk">PANZX Glory · Administrasi</div><h1 id="ptitle">Overview</h1></div>
         <div class="pt"><input id="q" class="sr" type="search" placeholder="Cari user, kupon, history…" aria-label="Search"><button class="bt f" id="rf" type="button"><i class="fa-solid fa-rotate"></i>Refresh</button></div></div>
 
       <section class="pg on" id="pg-overview">
@@ -190,6 +192,28 @@ textarea{min-height:96px;resize:vertical}input::placeholder,textarea::placeholde
         <div class="scroll" id="users" style="max-height:65svh"><div class="empty"><i class="fa-solid fa-users"></i>Loading…</div></div></div></section>
 
       <section class="pg" id="pg-history"><div class="card"><div class="ch"><div class="ic"><i class="fa-solid fa-clock-rotate-left"></i></div><div class="ct">Launch History (all users)</div></div><div class="scroll" id="history" style="max-height:65svh"><div class="empty"><i class="fa-solid fa-clock-rotate-left"></i>Loading…</div></div></div></section>
+
+      <section class="pg" id="pg-dashboard"><div class="card"><iframe data-src="/dashboard" title="Guild Dashboard" style="width:100%;height:78svh;border:0;background:#07080c"></iframe></div></section>
+      <section class="pg" id="pg-console"><div class="card"><iframe data-src="/index" title="Live Console" style="width:100%;height:78svh;border:0;background:#07080c"></iframe></div></section>
+      <section class="pg" id="pg-portal"><div class="card"><iframe data-src="/login" title="User Portal" style="width:100%;height:78svh;border:0;background:#07080c"></iframe></div></section>
+
+      <section class="pg" id="pg-telegram"><div class="grid">
+        <div class="card"><div class="ch"><div class="ic"><i class="fa-solid fa-paper-plane"></i></div><div class="ct">Telegram Bot</div><span class="sp cf" id="tg-state">...</span></div><div class="cb">
+          <div class="info"><i class="fa-solid fa-circle-info"></i><div>Buat bot di @BotFather, tampal token di sini, kemudian Aktifkan. Dalam Telegram hantar <b>/login password-admin</b> kepada bot, lalu <b>/help</b>.</div></div>
+          <div class="fl"><label>Bot Token</label><input id="tg-token" type="password" placeholder="123456:ABC… (kosong = kekalkan)" autocomplete="off"></div>
+          <div class="acts"><button class="b3" style="flex:1" data-a="tgon"><i class="fa-solid fa-play"></i>Save &amp; Activate</button><button class="b3 g" style="flex:1" data-a="tgoff"><i class="fa-solid fa-stop"></i>Deactivate</button></div>
+          <div id="tg-msg" class="msg"></div>
+          <div class="acts" style="margin-top:12px"><button class="bt sm d" data-a="tgrevoke"><i class="fa-solid fa-user-slash"></i>Revoke semua chat</button></div></div></div>
+        <div class="card"><div class="ch"><div class="ic"><i class="fa-solid fa-terminal"></i></div><div class="ct">Commands</div></div><div class="cb"><pre style="white-space:pre-wrap;font:12px/1.7 var(--mono);color:var(--dim)">/login &lt;password&gt;   /logout
+/ping /stats /squads /logs [n] /history /settings
+/users /newuser &lt;u&gt; &lt;p&gt; [cr] /resetpw &lt;u&gt; &lt;p&gt;
+/setcredits &lt;u&gt; &lt;n&gt; /addcredits &lt;u&gt; &lt;n&gt; /deluser &lt;u&gt;
+/coupons /coupon &lt;cr&gt; [qty] /delcoupon &lt;code&gt; /clearused
+/notices /notice &lt;title&gt; | &lt;msg&gt; /delnotice &lt;id&gt;
+/pauseall /resumeall /restartall /syncguilds /clearlogs
+/squadpause|squadrestart|squaddelete &lt;gid&gt;
+/tune &lt;max_parallel&gt; [idle_timeout]</pre></div></div>
+      </div></section>
     </main>
   </div>
   <nav class="dock" id="dock" aria-label="Admin sections"></nav>
@@ -202,7 +226,7 @@ textarea{min-height:96px;resize:vertical}input::placeholder,textarea::placeholde
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 const J={"Content-Type":"application/json"};
-const PAGES={overview:["Overview","chart-pie"],tools:["Tools & Engine","wand-magic-sparkles"],coupons:["Coupons","ticket"],logs:["Live Logs","terminal"],users:["Users","users"],history:["Launch History","clock-rotate-left"]};
+const PAGES={overview:["Overview","chart-pie"],tools:["Tools & Engine","wand-magic-sparkles"],coupons:["Coupons","ticket"],logs:["Live Logs","terminal"],users:["Users","users"],history:["Launch History","clock-rotate-left"],dashboard:["Guild Dashboard","gauge-high"],console:["Live Console","display"],portal:["User Portal","house-user"],telegram:["Telegram Bot","paper-plane"]};
 let cpf="all",lgf="all",timer=null;
 
 function toast(m,t="info"){const e=document.createElement("div");e.className="toast "+t;e.textContent=m;$("tw").appendChild(e);setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.remove(),300)},3000)}
@@ -211,11 +235,11 @@ const note=(id,ok,t)=>{const m=$(id);m.className="msg "+(ok?"ok":"er");m.innerHT
 const empty=(i,t)=>`<div class="empty"><i class="fa-solid fa-${i}"></i>${t}</div>`;
 
 /* nav */
-const SHORT={overview:"Overview",tools:"Tools",coupons:"Coupons",logs:"Logs",users:"Users",history:"History"};
+const SHORT={overview:"Overview",tools:"Tools",coupons:"Coupons",logs:"Logs",users:"Users",history:"History",dashboard:"Dashboard",console:"Console",portal:"Portal",telegram:"Telegram"};
 const navH=Object.entries(PAGES).map(([k,[t,i]])=>[k,SHORT[k],i]);
 $("sn").innerHTML=navH.map(([k,t,i])=>`<button type="button" data-page="${k}"><i class="fa-solid fa-${i}"></i>${t}</button>`).join("");
 $("dock").innerHTML=navH.map(([k,t,i])=>`<button type="button" data-page="${k}"><i class="fa-solid fa-${i}"></i>${t}</button>`).join("");
-function showPage(n){if(!PAGES[n])n="overview";document.querySelectorAll(".pg").forEach(p=>p.classList.toggle("on",p.id==="pg-"+n));document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("on",b.dataset.page===n));$("ptitle").textContent=PAGES[n][0];try{history.replaceState(null,"","#"+n)}catch(_){}scrollTo(0,0)}
+function showPage(n){if(!PAGES[n])n="overview";document.querySelectorAll(".pg").forEach(p=>p.classList.toggle("on",p.id==="pg-"+n));document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("on",b.dataset.page===n));$("ptitle").textContent=PAGES[n][0];document.querySelectorAll("#pg-"+n+" iframe[data-src]").forEach(f=>{if(!f.src)f.src=f.dataset.src});if(n==="telegram")tgLoad();try{history.replaceState(null,"","#"+n)}catch(_){}scrollTo(0,0)}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 showPage((location.hash||"").slice(1));
 
@@ -226,7 +250,7 @@ function ask(title,msg,input=false,ph="",ok="Confirm"){const bg=$("pop"),i=$("pi
 /* login */
 $("eye").addEventListener("click",()=>{const p=$("pw"),v=p.type==="password";p.type=v?"text":"password";$("eye").setAttribute("aria-pressed",v);$("eye").innerHTML=`<i class="fa-solid fa-eye${v?"-slash":""}"></i>`});
 $("lform").addEventListener("submit",async e=>{e.preventDefault();const b=$("lbtn");$("lerr").textContent="";b.disabled=true;b.innerHTML='<i class="fa-solid fa-circle-notch fa-spin"></i> Verifying';
-  const d=await api("/api/admin/login",{password:$("pw").value});if(d.ok)showAdmin();else $("lerr").textContent=d.error||"Wrong password";b.disabled=false;b.innerHTML='<i class="fa-solid fa-unlock"></i> Unlock Admin'});
+  const d=await api("/api/admin/login",{username:$("un").value,password:$("pw").value});if(d.ok)showAdmin();else $("lerr").textContent=d.error||"Wrong username or password";b.disabled=false;b.innerHTML='<i class="fa-solid fa-unlock"></i> Unlock Admin'});
 function showAdmin(){$("ls").style.display="none";$("ac").style.display="block";refreshAll();clearInterval(timer);timer=setInterval(()=>{if(document.visibilityState==="visible"&&Date.now()>hold&&!$("pop").style.display.includes("flex"))refreshAll()},8000)}
 let hold=0;["touchmove","scroll"].forEach(ev=>addEventListener(ev,()=>{hold=Date.now()+900},{passive:true}));
 async function checkSession(){const d=await api("/api/auth/me");if(d.ok&&d.is_admin)showAdmin()}
@@ -257,8 +281,13 @@ async function users(){const d=await api("/api/admin/users");$("users").innerHTM
 async function hist(){const d=await api("/api/admin/history");$("history").innerHTML=d.ok&&d.history&&d.history.length?d.history.map(h=>`<div class="row"><div><div class="un2">@${esc(h.username)} → ${esc(h.guild_name||h.guild_id)}</div><div class="um">${esc(h.region||"BD")} • ${+h.count||0} bots • ${h.at?new Date(h.at*1000).toLocaleString():"—"}</div></div></div>`).join(""):empty("clock-rotate-left","No history yet");applyQ()}
 
 /* aksi (event delegation: tidak ada data user di atribut onclick) */
+async function tgLoad(){const d=await api("/api/admin/telegram");if(!d.ok)return;$("tg-state").textContent=d.running?"ONLINE @"+(d.bot_username||""):(d.enabled?"STARTING…":"OFF")+(d.error?" · "+d.error:"")+(d.token_from_env?" · token dari env":"")+" · "+d.authorized_chats+" chat"}
+async function tgSet(p,okMsg){const d=await api("/api/admin/telegram",p);if(d.ok){note("tg-msg",1,okMsg+(d.error?" ("+esc(d.error)+")":""));$("tg-token").value="";tgLoad()}else note("tg-msg",0,esc(d.error||"Failed"))}
 const A={
   logout,
+  tgon(){const t=$("tg-token").value.trim();tgSet(t?{token:t,enabled:true}:{enabled:true},"Bot diaktifkan")},
+  tgoff(){tgSet({enabled:false},"Bot dimatikan")},
+  async tgrevoke(){if(!await ask("Revoke","Buang akses semua chat Telegram?"))return;tgSet({revoke_chats:true},"Semua chat dibuang")},
   async bulk(a){if(a==="clear_logs"&&!await ask("Clear Logs","Hapus semua log console dari memori?"))return;if(a==="restart_all"&&!await ask("Restart All Squads","Reconnect semua squad aktif dan ulang matchmaking?"))return;
     const d=await api("/api/admin/bulk",{action:a});toast(d.ok?(a==="sync_guilds"?`Synced ${d.synced||0} guilds`:a==="restart_all"?`Restarted ${d.restarted||0} bots`:`Action ${a} done`):(d.error||"Failed"),d.ok?"success":"error");refreshAll()},
   async tpause(g){await api("/api/team/action",{group_id:g,action:"toggle_pause"});toast("Updated #"+g,"success");setTimeout(refreshAll,500)},

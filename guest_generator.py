@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-CGU BR RANK GLORY — Non-Active & Fast Guest Account Generator
-Integrated from Guest Generator reference for CGU Web System.
-Default: 4 accounts, CGU prefix, Non-Active mode.
+PANZX BR RANK GLORY — Non-Active & Fast Guest Account Generator
+Integrated from Guest Generator reference for PANZX Web System.
+Default: 4 accounts, PANZX prefix, Non-Active mode.
 
 Guest functions (register_guest, get_token, send_major_register,
 send_newbie, send_choose_region) now use gen.py logic.
@@ -76,9 +76,9 @@ class Config:
         "SAC": "es", "LK": "en", "VN": "vi", "BR": "pt", "NA": "en"
     }
 
-    BRAND = "CGU"
-    PASSWORD_PREFIX = "CGU"
-    NICK_PREFIX = "CGU"
+    BRAND = "PANZX"
+    PASSWORD_PREFIX = "PANZX"
+    NICK_PREFIX = "PANZX"
 
 
 # ==================== HOMER / BANNER CONSTANTS ====================
@@ -98,7 +98,7 @@ _MINI_CHOOSE_PIC: bytes = bytes.fromhex(
 )
 
 # Teks bio (BBCode warna). Di-encrypt ulang di _mini_auto_bio.
-_MINI_AUTO_BIO: str = "[b][c][ff00ae] @CGU_TEAM"
+_MINI_AUTO_BIO: str = "[b][c][ff00ae] @PANZX_TEAM"
 
 # Header standar Unity client (dipakai MajorRegister/Newbie/ChooseRegion).
 _UNITY_UA = "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)"
@@ -436,8 +436,8 @@ def _save_device_entry(uid_key: str, device_id: str, client_ip: str, dev_tuple: 
             pass
 
 
-def generate_random_name(prefix: str = "CGU") -> str:
-    clean_pfx = (prefix or "CGU").strip().rstrip("_")
+def generate_random_name(prefix: str = "PANZX") -> str:
+    clean_pfx = (prefix or "PANZX").strip().rstrip("_")
     chars = string.ascii_uppercase + string.digits
     suffix = "".join(random.choices(chars, k=5))
     return f"{clean_pfx}_{suffix}"
@@ -998,7 +998,7 @@ class AccountGenerator:
     def create_one(
         cls,
         region: str = "BD",
-        prefix: str = "CGU",
+        prefix: str = "PANZX",
         session: Optional[requests.Session] = None,
         custom_password: Optional[str] = None,
         output_filename: Optional[str] = None,
@@ -1254,7 +1254,7 @@ class AccountGenerator:
         cls,
         count: int = 4,
         region: str = "BD",
-        prefix: str = "CGU",
+        prefix: str = "PANZX",
         active_mode: bool = True,
         callback=None,
     ) -> List[Dict[str, Any]]:
@@ -1267,7 +1267,7 @@ class AccountGenerator:
                     callback(msg)
 
         mode_label = "Active" if active_mode else "Non-Active"
-        _emit(f"Initializing CGU {mode_label} Guest Generation ({count} accounts, Region: {region})...")
+        _emit(f"Initializing PANZX {mode_label} Guest Generation ({count} accounts, Region: {region})...")
 
         def _worker(idx: int) -> Optional[Dict[str, Any]]:
             _emit(f"[Account {idx}/{count}] Generating guest credentials ({prefix}_)...")
@@ -1293,17 +1293,17 @@ class AccountGenerator:
                 except Exception:
                     pass
 
-        _emit(f"Generated {len(results)}/{count} CGU accounts successfully.")
+        _emit(f"Generated {len(results)}/{count} PANZX accounts successfully.")
         return results
 
 
 if __name__ == "__main__":
     print("=" * 60)
-    print("  CGU BR RANK GLORY — GUEST ACCOUNT GENERATOR")
+    print("  PANZX BR RANK GLORY — GUEST ACCOUNT GENERATOR")
     print("=" * 60)
     def _print_cb(msg):
         print(f"[*] {msg}")
-    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="CGU", callback=_print_cb)
+    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="PANZX", callback=_print_cb)
     print(f"\nCompleted! Generated {len(res)} accounts.")
     for r in res:
         print(f"UID: {r['uid']} | Password: {r['password']} | Name: {r['name']}")

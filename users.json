@@ -1,8 +1,8 @@
 {
   "admin": {
-    "password": "21e022b6805c304025c62c62403ce23da09ef54bd5722e7c6be9da3f316c6726",
+    "password": "a8837a54a7b81ddea05bcf00354cf409c61a25950788b8ff0667e16f7e6129e8",
     "is_admin": true,
-    "credits": 999971,
+    "credits": 999999,
     "guilds": [
       {
         "guild_id": "3107902915",

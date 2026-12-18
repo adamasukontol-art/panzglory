@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # ==============================================================================
-#  CGU BR RANK GLORY — Master Web System & Core Automation
-#  Brand: CGU | Mode: Battle Royale (BR Rank Glory) | Architecture: AIOHTTP Web
+#  PANZX BR RANK GLORY — Master Web System & Core Automation
+#  Brand: PANZX | Mode: Battle Royale (BR Rank Glory) | Architecture: AIOHTTP Web
 # ==============================================================================
 
 import asyncio
@@ -62,13 +62,14 @@ from Crypto.Util.Padding import pad, unpad
 import httpx
 from protobuf_decoder.protobuf_decoder import Parser
 
-import CGUFF_pb2
-import CGUTeam_pb2
+import PANZXFF_pb2
+import PANZXTeam_pb2
 import thunderFF_pb2
 import StartMatch_pb2
 import reqClan_pb2
 import infoClan_pb2
 from message_ids import MESSAGE_ID_TO_NAME
+import tg_bot
 from guest_generator import AccountGenerator, build_login_and_data_payloads
 
 # ==================== CONFIGURATION ====================
@@ -93,7 +94,8 @@ os.makedirs(TEMPLATES_DIR, exist_ok=True)
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
 TOKEN_CACHE_TTL = 21600
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "xnxxcgu")
+ADMIN_USERNAME = "admin"
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "ipanzz1211")
 
 # Battle Royale Configuration (Strictly BR Mode)
 BR_MODE_ID = 1
@@ -179,19 +181,19 @@ def print_colored(text: str, color: str = Colors.WHITE):
 
 
 def print_success(text: str):
-    print_colored(f"[CGU OK] {text}", Colors.GREEN)
+    print_colored(f"[PANZX OK] {text}", Colors.GREEN)
 
 
 def print_error(text: str):
-    print_colored(f"[CGU ERR] {text}", Colors.RED)
+    print_colored(f"[PANZX ERR] {text}", Colors.RED)
 
 
 def print_warning(text: str):
-    print_colored(f"[CGU WARN] {text}", Colors.YELLOW)
+    print_colored(f"[PANZX WARN] {text}", Colors.YELLOW)
 
 
 def print_info(text: str):
-    print_colored(f"[CGU INFO] {text}", Colors.CYAN)
+    print_colored(f"[PANZX INFO] {text}", Colors.CYAN)
 
 
 # ==================== BOT STATE ====================
@@ -231,7 +233,7 @@ class BotState:
                 self.logs = self.logs[-600:]
             lvl = (level or "info").lower()
             color = Colors.CYAN if lvl == "info" else (Colors.GREEN if lvl in ("success", "ok") else (Colors.RED if lvl == "error" else Colors.YELLOW))
-            print_colored(f"[{t}] [CGU-{lvl.upper()}] {msg}", color)
+            print_colored(f"[{t}] [PANZX-{lvl.upper()}] {msg}", color)
         except Exception:
             pass
 
@@ -457,7 +459,7 @@ def load_users() -> dict:
     try:
         with open(USERS_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
-            # Ensure admin account is synced with ADMIN_PASSWORD ("CGU")
+            # Ensure admin account is synced with ADMIN_PASSWORD ("PANZX")
             admin_pwd_hash = hashlib.sha256(ADMIN_PASSWORD.encode()).hexdigest()
             if "admin" not in data or data.get("admin", {}).get("password") != admin_pwd_hash:
                 data["admin"] = {
@@ -481,8 +483,8 @@ def save_users(users: dict):
 def load_coupons() -> dict:
     if not os.path.exists(COUPONS_FILE):
         default_coupons = {
-            "CGU-PRO-GLORY": {"credits": 500, "created": time.time(), "used_by": None},
-            "CGU-WELCOME": {"credits": 50, "created": time.time(), "used_by": None},
+            "PANZX-PRO-GLORY": {"credits": 500, "created": time.time(), "used_by": None},
+            "PANZX-WELCOME": {"credits": 50, "created": time.time(), "used_by": None},
         }
         save_coupons(default_coupons)
         return default_coupons
@@ -1068,14 +1070,14 @@ async def send_keep_alive(region="BD") -> bytes:
         return bytes.fromhex("0219")
 
 
-# ==================== CGU BR RANK SQUAD PACKETS ====================
+# ==================== PANZX BR RANK SQUAD PACKETS ====================
 _BRR_14_1 = "08FBA33B0522052002041B0222220007000C00010004000547E265AE1080779546762514110104076fa2e8770e748c3f6a68ed75000000ff08080500cacfa16d"
 _BRR_14_3 = "0107090a0b120f19202729"
 _BRR_14_7 = "1002"
 _BRR_14_11 = "0362625351"
 
 
-def _CGU_br_prefix(region="BD") -> str:
+def _PANZX_br_prefix(region="BD") -> str:
     reg = str(region or "BD").upper()
     if reg == "IND":
         return "0514"
@@ -1084,7 +1086,7 @@ def _CGU_br_prefix(region="BD") -> str:
     return "0515"
 
 
-def CGU_create_team(key: bytes, iv: bytes, game_version="1.135.3", region="BD") -> bytes:
+def PANZX_create_team(key: bytes, iv: bytes, game_version="1.135.3", region="BD") -> bytes:
     """Create a BR Ranked squad room."""
     reg = str(region or "BD").upper()
     fields = {
@@ -1109,10 +1111,10 @@ def CGU_create_team(key: bytes, iv: bytes, game_version="1.135.3", region="BD") 
                  {1: 29, 2: 204}, {1: 22, 2: 120}, {1: 14, 2: 175}, {1: 21}],
         }
     }
-    return create_packet(create_proto(fields).hex(), _CGU_br_prefix(reg), key, iv)
+    return create_packet(create_proto(fields).hex(), _PANZX_br_prefix(reg), key, iv)
 
 
-def CGU_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, region="BD", game_version="1.135.3") -> bytes:
+def PANZX_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, region="BD", game_version="1.135.3") -> bytes:
     """BR Ranked - join match room packet."""
     reg = str(region or "BD").upper()
     fields = {
@@ -1130,17 +1132,17 @@ def CGU_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, region
             24: "https://dl-sg-production.freefiremobile.com/", 27: {1: 2, 2: 4}
         }
     }
-    return create_packet(create_proto(fields).hex(), _CGU_br_prefix(reg), key, iv)
+    return create_packet(create_proto(fields).hex(), _PANZX_br_prefix(reg), key, iv)
 
 
-def CGU_start_match(account_id: int, key: bytes, iv: bytes, region="BD") -> bytes:
+def PANZX_start_match(account_id: int, key: bytes, iv: bytes, region="BD") -> bytes:
     """BR Ranked - leader starts matchmaking."""
     reg = str(region or "BD").upper()
     fields = {1: 9, 2: {1: int(account_id), 7: {1: "IDC1", 2: 410, 3: reg}}}
-    return create_packet(create_proto(fields).hex(), _CGU_br_prefix(reg), key, iv)
+    return create_packet(create_proto(fields).hex(), _PANZX_br_prefix(reg), key, iv)
 
 
-def CGU_get_team(account_id: int, key: bytes, iv: bytes) -> bytes:
+def PANZX_get_team(account_id: int, key: bytes, iv: bytes) -> bytes:
     """BR Ranked - refresh squad state."""
     return create_packet(create_proto({1: 72, 2: {1: int(account_id)}}).hex(), "0515", key, iv)
 
@@ -1148,19 +1150,19 @@ def CGU_get_team(account_id: int, key: bytes, iv: bytes) -> bytes:
 def invite_player_in_team(target_uid: int, key: bytes, iv: bytes, region="BD") -> bytes:
     reg = str(region or "BD").upper()
     fields = {1: 2, 2: {1: int(target_uid), 3: {1: "IDC1", 2: 500, 3: reg}}}
-    return create_packet(create_proto(fields).hex(), _CGU_br_prefix(reg), key, iv)
+    return create_packet(create_proto(fields).hex(), _PANZX_br_prefix(reg), key, iv)
 
 
 def accept_team_invite(target_uid: int, group_id: str, key: bytes, iv: bytes, region="BD") -> bytes:
     reg = str(region or "BD").upper()
     fields = {1: 3, 2: {1: int(target_uid), 2: str(group_id), 3: {1: "IDC1", 2: 500, 3: reg}}}
-    return create_packet(create_proto(fields).hex(), _CGU_br_prefix(reg), key, iv)
+    return create_packet(create_proto(fields).hex(), _PANZX_br_prefix(reg), key, iv)
 
 
 def ready_for_game(uid: int, key: bytes, iv: bytes, region="BD") -> bytes:
     reg = str(region or "BD").upper()
     fields = {1: 5, 2: {1: int(uid), 2: 1, 3: {1: "IDC1", 2: 500, 3: reg}}}
-    return create_packet(create_proto(fields).hex(), _CGU_br_prefix(reg), key, iv)
+    return create_packet(create_proto(fields).hex(), _PANZX_br_prefix(reg), key, iv)
 
 
 def team_fresh(account_id: int, key: bytes, iv: bytes) -> bytes:
@@ -1169,7 +1171,7 @@ def team_fresh(account_id: int, key: bytes, iv: bytes) -> bytes:
 
 
 def start_match_team(account_id: int, key: bytes, iv: bytes, region="BD") -> bytes:
-    return CGU_start_match(account_id, key, iv, region)
+    return PANZX_start_match(account_id, key, iv, region)
 
 
 # ==================== BATTLE ROYALE START PACKET ====================
@@ -1205,7 +1207,7 @@ BR_HEX = (
 async def start_game_battle_royale(region: str, client_version: str, writer: asyncio.StreamWriter, key: bytes, iv: bytes):
     packet = bytes.fromhex(BR_HEX)
     try:
-        proto = CGUFF_pb2.StartMatch()
+        proto = PANZXFF_pb2.StartMatch()
         proto.ParseFromString(packet)
         if hasattr(proto, "main") and hasattr(proto.main, "region_list") and len(proto.main.region_list) > 0:
             proto.main.region_list[0].region = region
@@ -1695,7 +1697,7 @@ async def process_account_uid_pass(uid: str, password: str, region_override: Opt
                                 "uid": str(uid),
                                 "password": password or str(acc.get("password")),
                                 "account_id": str(acc.get("account_id") or uid),
-                                "nickname": acc.get("name") or f"CGU_{str(uid)[-4:]}",
+                                "nickname": acc.get("name") or f"PANZX_{str(uid)[-4:]}",
                                 "region": (region_override or acc.get("region") or region).upper(),
                                 "level": int(acc.get("level", 2) or 2),
                                 "exp": int(acc.get("exp", 48) or 48),
@@ -1803,7 +1805,7 @@ async def process_account_uid_pass(uid: str, password: str, region_override: Opt
                     return v["data"]
                 return v if v is not None else d
 
-            nickname = _gf(4) or f"CGU_{str(uid)[-4:]}"
+            nickname = _gf(4) or f"PANZX_{str(uid)[-4:]}"
             level = int(_gf(6, 1) or 1)
             exp = int(_gf(7, 0) or 0)
             likes = int(_gf(8, 0) or 0)
@@ -1857,7 +1859,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
 
     bot_state.register_account(
         uid=uid_str,
-        nickname=account_data.get("nickname", f"CGU_{uid_str[-4:]}"),
+        nickname=account_data.get("nickname", f"PANZX_{uid_str[-4:]}"),
         region=region,
         level=account_data.get("level", 1),
         exp=account_data.get("exp", 0),
@@ -1913,7 +1915,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
             bot_state.log(f"[TEAM {group_id}] {uid_str} is Squad Leader! Creating BR squad...", "success")
             await asyncio.sleep(TEAM_READY_DELAY)
 
-            pkt = CGU_create_team(key, iv, region=region)
+            pkt = PANZX_create_team(key, iv, region=region)
             if not writer.is_closing():
                 writer.write(pkt)
                 await writer.drain()
@@ -1945,7 +1947,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                             writer.write(rdy)
                             await writer.drain()
                         await asyncio.sleep(0.15)
-                        sm = CGU_start_match(int(account_id), key, iv, region=region)
+                        sm = PANZX_start_match(int(account_id), key, iv, region=region)
                         if not writer.is_closing():
                             writer.write(sm)
                             await writer.drain()
@@ -2241,7 +2243,7 @@ async def account_loop_guest(uid: str, password: str, region_override: Optional[
 
 
 # ==================== FOUR-ACCOUNT SQUAD CREATION ====================
-async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "CGU", owner_username: Optional[str] = None):
+async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "PANZX", owner_username: Optional[str] = None):
     bot_state.creating = True
     bot_state.create_progress = []
     bot_state.create_meta = {
@@ -2272,7 +2274,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
         bot_state.log(s, "info")
 
     try:
-        _prog(f"[CGU GENERATOR] Initializing Active Guest Generation ({count} bots, Region: {region})...")
+        _prog(f"[PANZX GENERATOR] Initializing Active Guest Generation ({count} bots, Region: {region})...")
         bot_state.create_meta["step"] = 2
         bot_state.create_meta["stage_text"] = f"Generating accounts · 0 of {count}"
         loop = asyncio.get_running_loop()
@@ -2344,7 +2346,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
                 "uid": uid_s,
                 "password": str(a["password"]),
                 "account_id": str(a.get("account_id") or uid_s),
-                "nickname": str(a.get("name") or a.get("nickname") or f"CGU_{uid_s[-4:]}"),
+                "nickname": str(a.get("name") or a.get("nickname") or f"PANZX_{uid_s[-4:]}"),
                 "region": region,
                 "level": int(a.get("level", 2) or 2),
                 "exp": int(a.get("exp", 48) or 48),
@@ -2377,7 +2379,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             acc_id_s = str(a.get("account_id") or uid_s)
             bot_state.register_account(
                 uid=acc_id_s,
-                nickname=str(a.get("name") or a.get("nickname") or f"CGU_{uid_s[-4:]}"),
+                nickname=str(a.get("name") or a.get("nickname") or f"PANZX_{uid_s[-4:]}"),
                 region=region,
                 level=int(a.get("level", 2) or 2),
                 exp=int(a.get("exp", 48) or 48),
@@ -2397,7 +2399,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             _prog(f"   [OK] Bot worker {i+1}/{len(accounts)} active (UID: {a['uid']})")
 
         bot_state.create_meta["stage_text"] = f"Group ready · {len(accounts)}/{count} bots live!"
-        _prog(f"[READY] All {len(accounts)} CGU BR Rank Glory bots active & matchmaking!")
+        _prog(f"[READY] All {len(accounts)} PANZX BR Rank Glory bots active & matchmaking!")
         return accounts
 
     except Exception as e:
@@ -2409,40 +2411,46 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
 
 
 # ==================== WEB HANDLERS & ROUTING ====================
+def _page_path(name: str) -> str:
+    """HTML pages live in templates/ if present, otherwise next to main.py."""
+    p = os.path.join(TEMPLATES_DIR, name)
+    return p if os.path.exists(p) else os.path.join(CURRENT_DIR, name)
+
+
 async def serve_index(request):
-    path = os.path.join(TEMPLATES_DIR, "index.html")
+    path = _page_path("index.html")
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>CGU CONTROL CENTER</h1><p>index.html not found</p>", content_type="text/html")
+    return aiohttp.web.Response(text="<h1>PANZX CONTROL CENTER</h1><p>index.html not found</p>", content_type="text/html")
 
 
 async def serve_dashboard(request):
-    path = os.path.join(TEMPLATES_DIR, "dashboard.html")
+    path = _page_path("dashboard.html")
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>CGU GLORY DASHBOARD</h1><p>dashboard.html not found</p>", content_type="text/html")
+    return aiohttp.web.Response(text="<h1>PANZX GLORY DASHBOARD</h1><p>dashboard.html not found</p>", content_type="text/html")
 
 
 async def serve_login(request):
-    path = os.path.join(TEMPLATES_DIR, "login.html")
+    path = _page_path("login.html")
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>CGU GLORY LOGIN</h1><p>login.html not found</p>", content_type="text/html")
+    return aiohttp.web.Response(text="<h1>PANZX GLORY LOGIN</h1><p>login.html not found</p>", content_type="text/html")
 
 
 async def serve_admin(request):
-    path = os.path.join(TEMPLATES_DIR, "admin.html")
+    path = _page_path("admin.html")
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>CGU GLORY ADMIN</h1><p>admin.html not found</p>", content_type="text/html")
+    return aiohttp.web.Response(text="<h1>PANZX GLORY ADMIN</h1><p>admin.html not found</p>", content_type="text/html")
 
 
 async def api_ping(request):
-    return aiohttp.web.json_response({"pong": True, "app": "CGU BR RANK GLORY", "version": "OB56"})
+    return aiohttp.web.json_response({"pong": True, "app": "PANZX BR RANK GLORY", "version": "OB56"})
 
 
 def _resolve_weekly_baseline(ch: dict, cur_t: int, cur_w: int) -> int:
@@ -2609,8 +2617,8 @@ async def api_create_team(request):
         count = max(1, min(4, int(body.get("count", 4))))
         if bot_state.creating:
             return aiohttp.web.json_response({"ok": False, "error": "Creation already in progress"})
-        asyncio.create_task(create_four_accounts(region, clan_id, count, "CGU"))
-        return aiohttp.web.json_response({"ok": True, "msg": f"Creating {count} CGU bots for {region}..."})
+        asyncio.create_task(create_four_accounts(region, clan_id, count, "PANZX"))
+        return aiohttp.web.json_response({"ok": True, "msg": f"Creating {count} PANZX bots for {region}..."})
     except Exception as e:
         return aiohttp.web.json_response({"ok": False, "error": str(e)})
 
@@ -2752,7 +2760,7 @@ async def api_register(request):
     users[u] = {
         "password": _hash_password(p),
         "is_admin": False,
-        "credits": 20,
+        "credits": 0,
         "guilds": [],
         "created": time.time(),
     }
@@ -2843,7 +2851,22 @@ async def api_start_guild(request):
         "at": time.time()
     })
     save_users(users)
-    asyncio.create_task(create_four_accounts(region, guild_id, count, "CGU", owner_username=s["username"]))
+    async def _launch_and_refund(uname, rec_at):
+        made = []
+        try:
+            made = await create_four_accounts(region, guild_id, count, "PANZX", owner_username=uname)
+        except Exception as ex:
+            print_error(f"Launch failed for {uname}: {ex}")
+        if not made:  # nothing started: give the credits back
+            us = load_users()
+            ur = us.get(uname)
+            if ur is not None:
+                ur["credits"] = ur.get("credits", 0) + count
+                ur["guilds"] = [g for g in ur.get("guilds", []) if g.get("at") != rec_at]
+                save_users(us)
+                print_warning(f"Refunded {count} credits to {uname}: launch produced no bots")
+
+    asyncio.create_task(_launch_and_refund(s["username"], u["guilds"][-1]["at"]))
     return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"]})
 
 
@@ -2917,7 +2940,7 @@ async def api_teams(request):
             bots_live.append({
                 "uid": str(live.get("uid") or gid),
                 "auth_uid": auid,
-                "nickname": live.get("nickname") or a.get("nickname") or f"CGU_{auid[-4:]}",
+                "nickname": live.get("nickname") or a.get("nickname") or f"PANZX_{auid[-4:]}",
                 "status": st,
                 "is_paused": paused,
                 "active_matches": am,
@@ -3177,7 +3200,7 @@ async def api_squad_info(request):
             account_id = str(a.get("account_id", "")).strip()
             acc_info = bot_state.get_account(auth_uid) or bot_state.get_account(account_id)
             token = acc_info.get("token") or (token_cache.get(auth_uid) or {}).get("token") or a.get("jwt_token") or a.get("token") or ""
-            nickname = acc_info.get("nickname") or a.get("nickname") or f"CGU_{auth_uid[-4:]}"
+            nickname = acc_info.get("nickname") or a.get("nickname") or f"PANZX_{auth_uid[-4:]}"
             bots.append({
                 "nickname": nickname,
                 "account_id": account_id or auth_uid,
@@ -3606,8 +3629,8 @@ async def api_clan_reset_baseline(request):
 async def api_admin_login(request):
     try:
         body = await request.json()
-        if str(body.get("password", "")) != ADMIN_PASSWORD:
-            return aiohttp.web.json_response({"ok": False, "error": "Incorrect admin password"})
+        if str(body.get("username", ADMIN_USERNAME)).strip().lower() != ADMIN_USERNAME or str(body.get("password", "")) != ADMIN_PASSWORD:
+            return aiohttp.web.json_response({"ok": False, "error": "Incorrect admin username or password"})
         token = _make_session_token()
         _sessions[token] = {"username": "__admin__", "is_admin": True, "created": time.time()}
         resp = aiohttp.web.json_response({"ok": True})
@@ -3628,7 +3651,7 @@ async def api_admin_create_coupon(request):
     codes = []
     now_t = time.time()
     for _ in range(count):
-        code = "CGU-" + secrets.token_hex(4).upper()
+        code = "PANZX-" + secrets.token_hex(4).upper()
         coupons[code] = {"credits": credits, "created": now_t, "used_by": None}
         codes.append(code)
     save_coupons(coupons)
@@ -3895,6 +3918,72 @@ async def api_admin_history(request):
     return aiohttp.web.json_response({"ok": True, "history": rows[:500]})
 
 
+# ==================== TELEGRAM BOT CONTROL ====================
+_tg_instance = None
+
+
+def _tg_get() -> "tg_bot.TelegramBot":
+    global _tg_instance
+    if _tg_instance is None:
+        tok = _make_session_token()
+        _sessions[tok] = {"username": "__admin__", "is_admin": True, "created": time.time()}
+        _tg_instance = tg_bot.TelegramBot(
+            f"http://127.0.0.1:{WEB_PORT}", tok, ADMIN_USERNAME, ADMIN_PASSWORD,
+            log=lambda m: print_info(m))
+    return _tg_instance
+
+
+def _tg_status() -> dict:
+    cfg = tg_bot.load_config()
+    bot = _tg_get()
+    return {
+        "ok": True,
+        "enabled": bool(cfg.get("enabled")),
+        "running": bot.running,
+        "has_token": bool(tg_bot.effective_token(cfg)),
+        "token_from_env": bool(os.environ.get("TELEGRAM_BOT_TOKEN")),
+        "bot_username": bot.username,
+        "error": bot.error,
+        "authorized_chats": len(cfg.get("chats", [])),
+    }
+
+
+async def tg_apply():
+    cfg = tg_bot.load_config()
+    bot = _tg_get()
+    if cfg.get("enabled") and tg_bot.effective_token(cfg):
+        if bot.running:
+            await bot.stop()
+        bot.username = ""
+        bot.start()
+    else:
+        await bot.stop()
+
+
+async def api_admin_telegram(request):
+    s = _current_user(request)
+    if not s or not s.get("is_admin"):
+        return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"})
+    if request.method == "POST":
+        body = await request.json()
+        cfg = tg_bot.load_config()
+        if "token" in body:
+            tok = str(body.get("token") or "").strip()
+            if tok and ":" not in tok:
+                return aiohttp.web.json_response({"ok": False, "error": "Token tidak sah"})
+            cfg["token"] = tok
+        if "enabled" in body:
+            cfg["enabled"] = bool(body["enabled"])
+        if body.get("revoke_chats"):
+            cfg["chats"] = []
+        if cfg["enabled"] and not tg_bot.effective_token(cfg):
+            return aiohttp.web.json_response({"ok": False, "error": "Masukkan token bot dahulu"})
+        tg_bot.save_config(cfg)
+        await tg_apply()
+        await asyncio.sleep(1.5)
+    return aiohttp.web.json_response(_tg_status())
+
+
 # ==================== WEB APPLICATION INITIALIZATION ====================
 def create_web_app() -> aiohttp.web.Application:
     app = aiohttp.web.Application()
@@ -3903,6 +3992,8 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_get("/", serve_index)
     app.router.add_get("/login", serve_login)
     app.router.add_get("/dashboard", serve_dashboard)
+    app.router.add_get("/index", serve_index)
+    app.router.add_get("/admin", serve_admin)
     app.router.add_get("/admin-panel", serve_admin)
     app.router.add_get("/admin-panel/", serve_admin)
 
@@ -3961,6 +4052,8 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_post("/api/admin/settings", api_admin_settings)
     app.router.add_post("/api/admin/bulk", api_admin_bulk_action)
     app.router.add_get("/api/admin/logs", api_admin_logs)
+    app.router.add_get("/api/admin/telegram", api_admin_telegram)
+    app.router.add_post("/api/admin/telegram", api_admin_telegram)
 
     return app
 
@@ -3977,11 +4070,18 @@ async def main():
     site = aiohttp.web.TCPSite(runner, WEB_HOST, WEB_PORT)
     await site.start()
 
-    print_success(f"CGU BR Rank Glory Web Server Online -> http://localhost:{WEB_PORT}")
+    print_success(f"PANZX BR Rank Glory Web Server Online -> http://localhost:{WEB_PORT}")
     print_info(f"User Portal      : http://localhost:{WEB_PORT}/")
     print_info(f"Guild Dashboard  : http://localhost:{WEB_PORT}/dashboard")
     print_info(f"Live Console     : http://localhost:{WEB_PORT}/index")
     print_info(f"Admin Panel      : http://localhost:{WEB_PORT}/admin-panel")
+
+    try:
+        _cfg = tg_bot.load_config()
+        if _cfg.get("enabled") and tg_bot.effective_token(_cfg):
+            await tg_apply()
+    except Exception as _e:
+        print_warning(f"Telegram bot not started: {_e}")
 
     # Autoload active squad files
     existing_teams = load_all_team_files()
@@ -4016,7 +4116,7 @@ async def main():
                         "uid": uid,
                         "password": pwd,
                         "account_id": str(a.get("account_id") or uid),
-                        "nickname": str(a.get("nickname") or f"CGU_{uid[-4:]}"),
+                        "nickname": str(a.get("nickname") or f"PANZX_{uid[-4:]}"),
                         "region": reg,
                         "level": int(a.get("level", 2) or 2),
                         "exp": int(a.get("exp", 48) or 48),
@@ -4069,7 +4169,7 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print_warning("CGU Web System stopped.")
+        print_warning("PANZX Web System stopped.")
     finally:
         try:
             br_engine.shutdown_udp_shards()
