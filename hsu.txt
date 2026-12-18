@@ -1,0 +1,426 @@
+ubahkan fungsi major login dan get login data di bawah ini 
+
+async def get_payload(access_token, open_id, platform, version, lang_code="en", region="BD"):
+    device_id = f"Google|{uuid.uuid4()}"
+    major_login = {
+        "3": str(datetime.now())[:-7],
+        "4": "free fire",
+        "5": 1,
+        "7": f"{version}",
+        "8": "Android OS 14 / API-34 (UP1A.231005.007/E135FXXSEEZE2)",
+        "9": "Handheld", "11": "CarrierDataNetwork",
+        "12": 1672, "13": 750, "14": "338",
+        "15": "ARMv7 VFPv3 NEON | 2002 | 8",
+        "16": 3702, "17": "Mali-G52",
+        "18": "OpenGL ES 3.2 v1.r38p1-01bet0-mbs2v41_0.6d20ec041e51b2f2d25dfc265586ebe8",
+        "19": device_id, "20": "104.28.197.151", "21": lang_code,
+        "22": f"{open_id}", "23": f"{platform}", "24": "Handheld",
+        "25": "samsung SM-E135F", "26": "BD",
+        "29": f"{access_token}", "30": 1, "42": "Cellular",
+        "57": "7428b253defc164018c604a1ebbfebdf",
+        "60": 52037, "61": 5355, "62": 3723, "63": 3,
+        "64": 5483, "65": 52037, "66": 5483, "67": 52037,
+        "73": 2,
+        "74": "/data/app/~~yACsV8QOk9OexgajWQP30A==/com.dts.freefireth-Bi_wPVrrhYM2nYncc29q7Q==/lib/arm",
+        "76": 1,
+        "77": "b8e0cd5e295eee42f5860d3c86e483dd|/data/app/~~yACsV8QOk9OexgajWQP30A==/com.dts.freefireth-Bi_wPVrrhYM2nYncc29q7Q==/base.apk",
+        "78": 3, "79": 1, "81": "32", "83": "2019121229",
+        "86": "OpenGLES2", "87": 8191, "88": int(platform),
+        "92": 16091, "93": "android",
+        "94": "KqsHT3Yeqo3RLRl8efNiL3aL/1SHwlSrtK0DwNAqdkNBQz70TeVy+icaIwuR3UK4b65Uf3IG5xBFEv0uu+jQZI+rOYCmNCsXjJT4QcZaYgoaaUGG",
+        "95": 111107,
+        "96": "{\"cur_rate\":null,\"support_etc2\":false}",
+        "97": 1, "98": 1,
+        "99": f"{platform}", "100": f"{platform}",
+        "102": "4503454457550c0766",
+        "104": 53792, "105": 1,
+        "106": "https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|6b2078db9d22dd98f8e9386a39af8462",
+        "107": "c8e41b7a93f02d56e1a94c7b8203f5d1",
+    }
+    get_login_data = dict(major_login)
+    get_login_data["90"] = "Khulna"
+    get_login_data["91"] = "D"
+    get_login_data["99"] = "0"
+    get_login_data["103"] = 1
+    proto1 = create_proto(major_login).hex()
+    proto2 = create_proto(get_login_data).hex()
+    return bytes.fromhex(encrypt_aes(proto1)), bytes.fromhex(encrypt_aes(proto2))
+
+async def major_login(payload, login_url, release_version):
+    url = f"{login_url.rstrip('/')}/MajorLogin"
+    req_headers = {
+        "Accept": "*/*", "Authorization": "Bearer ",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "ReleaseVersion": f"{release_version}",
+        "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+        "X-GA": "v1 1", "X-GA-SV": str(int(time.time())),
+        "X-Unity-Version": "2018.4.12f1",
+    }
+    try:
+        ssl_context = ssl.create_default_context()
+        ssl_context.check_hostname = False
+        ssl_context.verify_mode = ssl.CERT_NONE
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as session:
+            async with session.post(url, headers=req_headers, data=payload, ssl=ssl_context) as response:
+                response_content = await response.read()
+                print_info(f"[MAJOR-LOGIN] status={response.status} len={len(response_content)}")
+                if response.status != 200:
+                    print_warning(f"[MAJOR-LOGIN] HTTP {response.status}: {response_content[:120]!r}")
+                    return None
+                if len(response_content) < 200:
+                    print_warning(f"[MAJOR-LOGIN] Short: {response_content.hex()}")
+                    return None
+
+                best = None; best_score = -1; best_off = 0
+                offsets_to_try = [64, 0, 48, 32, 80, 16, 128, 8, 96, 60, 56, 40, 24, 20, 12, 4]
+                for offset in offsets_to_try:
+                    if offset >= len(response_content): continue
+                    cb = response_content[offset:]
+                    cand = None
+                    try: cand = decode_protobuf_dict(cb)
+                    except Exception: cand = None
+                    if not cand:
+                        try:
+                            c2 = decode_protobuf_2(cb)
+                            if c2: cand = {str(k): {"data": v} for k, v in c2.items()}
+                        except Exception: cand = None
+                    if not cand: continue
+                    keys = set(cand.keys())
+                    has_jwt = ("8" in keys) or (8 in keys)
+                    has_url = ("10" in keys) or (10 in keys)
+                    score = len(cand) + (100 if has_jwt else 0) + (50 if has_url else 0)
+                    if score > best_score:
+                        best = cand; best_score = score; best_off = offset
+                    if has_jwt and has_url: break
+                if not best:
+                    print_warning(f"[MAJOR-LOGIN] Could not decode response")
+                    return None
+                keys_found = sorted(best.keys(), key=lambda x: int(x) if str(x).isdigit() else 0)
+                print_info(f"[MAJOR-LOGIN] decoded at offset {best_off} | fields={keys_found}")
+                if ("8" not in best) and (8 not in best):
+                    print_warning(f"[MAJOR-LOGIN] No JWT (field 8)")
+                    return None
+                best["__RAW_HEX__"] = response_content.hex()
+                best["__OFFSET__"] = best_off
+                return best
+    except asyncio.TimeoutError:
+        print_error("[MAJOR-LOGIN] TIMEOUT"); return None
+    except Exception as e:
+        print_error(f"[MAJOR-LOGIN] {e}"); traceback.print_exc(); return None
+
+async def get_login_data(payload, jwt_token, server_url, release_version):
+    url = f"{server_url.rstrip('/')}/GetLoginData"
+    hdrs = {"Accept":"*/*","Authorization":f"Bearer {jwt_token}",
+        "Content-Type":"application/x-www-form-urlencoded",
+        "ReleaseVersion":f"{release_version}",
+        "User-Agent":"UnityPlayer/2018.4.12f1","X-GA":"v1 1",
+        "X-GA-SV":str(int(time.time())),"X-Unity-Version":"2018.4.12f1"}
+    try:
+        ssl_ctx = ssl.create_default_context()
+        ssl_ctx.check_hostname = False; ssl_ctx.verify_mode = ssl.CERT_NONE
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as s:
+            async with s.post(url, headers=hdrs, data=payload, ssl=ssl_ctx) as r:
+                if r.status != 200: return None
+                content = await r.read()
+                for off in [0,64,48,32,80,16,128,8,96]:
+                    if off >= len(content): continue
+                    try:
+                        c = decode_protobuf_dict(content[off:])
+                        if c and len(c) >= 3: return c
+                    except Exception: pass
+                for off in [0,64,48,32,80]:
+                    if off >= len(content): continue
+                    c = decode_protobuf_2(content[off:])
+                    if c and len(c) >= 3:
+                        return {str(k):{"data":v} for k,v in c.items()}
+        return None
+    except Exception: return None
+    
+    
+dengan 👇🏼, tetapi struktur request tetep sama
+
+_MAJOR_LOGIN_PROFILE = {
+    4:  "free fire",
+    5:  1,
+    7:  "2.133.21",
+    8:  "Android OS 10 / API-29 (QP1A.190711.020/1617006012)",
+    9:  "Handheld",
+    10: "Vi India",
+    11: "WIFI",
+    12: 1600,
+    13: 720,
+    14: "320",
+    15: "ARM64 FP ASIMD AES | 2301 | 8",
+    16: 2799,
+    17: "PowerVR Rogue GE8320",
+    18: "OpenGL ES 3.2 build 1.11@5425693",
+    19: None,
+    20: None,
+    21: "en",
+    22: None,
+    23: "4",
+    24: "Handheld",
+    25: "realme RMX2189",
+    26: "IND",
+    29: None,
+    30: 1,
+    41: "Vi India",
+    42: "WIFI",
+    57: "1ac4b80ecf0478a44203bf8fac6120f5",
+    60: 19799,
+    61: 398,
+    62: 5056,
+    64: 630,
+    65: 19999,
+    66: 398,
+    67: 19799,
+    73: 1,
+    74: "/data/app/com.dts.freefiremax-wM_nCGkPxQvCg13Ysj9JlQ==/lib/arm64",
+    76: 2,
+    77: "38f4751a330688ab124c2c804cec90a5|/data/app/com.dts.freefiremax-wM_nCGkPxQvCg13Ysj9JlQ==/base.apk",
+    78: 2,
+    79: 2,
+    81: "64",
+    83: "2019118527",
+    85: 3,
+    86: "OpenGLES3",
+    87: 3071,
+    88: 4,
+    92: 26920,
+    93: "android_max",
+    94: "KqsHT6NSaJMIoBpF19ueWylT2LLilQWlyDB5nQyQ2jsLu3lEd8JXKTxMx65YpoRiQkxpKiSBnUtmwpxCc5vDg6wfBGbnRWlykj7m2+kr9/ErkBD9",
+    95: 111207,
+    96: '{"cur_rate":null,"support_etc2":true}',
+    97: 1,
+    99: "4",
+    100: "4",
+    102: {},
+    104: 13135,
+    105: 1,
+    106: "https://dl-tata.freefireind.in/live/ABHotUpdates/|https://core-tata.freefireind.in/live/ABHotUpdates/|b6756df94c9ff39b46f783f0998378a7",
+    107: "1.ba9dc3de1bf701c3",
+}
+
+_GET_LOGIN_DATA_PROFILE = {
+    4:  "free fire",
+    5:  1,
+    8:  "Android OS 15 / API-35",
+    9:  "Handheld",
+    10: "airtel",
+    11: "CarrierDataNetwork",
+    12: 2400,
+    13: 1080,
+    14: "400",
+    15: "ARM64 FP ASIMD AES | 4800 | 8",
+    16: 7461,
+    17: "Adreno (TM) 710",
+    18: "OpenGL ES 3.2",
+    19: None,
+    20: None,
+    21: "en",
+    22: None,
+    23: "4",
+    24: "Handheld",
+    25: "motorola moto g96 5G",
+    26: "IND",
+    29: None,
+    30: 1,
+    41: "airtel",
+    42: "4G",
+    57: "1ac4b80ecf0478a44203bf8fac6120f5",
+    60: 111316,
+    61: 73226,
+    62: 690,
+    64: 73354,
+    65: 111316,
+    66: 73354,
+    67: 111316,
+    73: 3,
+    74: "/data/app/arm64",
+    76: 2,
+    77: "apk",
+    78: 2,
+    79: 2,
+    81: "64",
+    83: "2019118527",
+    85: 3,
+    86: "OpenGLES3",
+    87: 4095,
+    88: 4,
+    90: "New Delhi",
+    91: "DL",
+    92: 12573,
+    93: "android_max",
+    94: "KqsHT0wswggWbev04P17TGvl/w+c875HviaAj4qL+YhymI7Psonj/aQgNTNLf+4nm1LzYE6DxxzpZH9FX0Kt119zYuGdivC/V7aWpj4/HNhVAwJy",
+    95: 111107,
+    96: '{"cur_rate":[60,90,120,144],"support_etc2":true}',
+    97: 1,
+    99: "0",
+    100: "4",
+    102: "",
+    104: 95926,
+    105: 1,
+    106: "https://dl.cdn.freefiremobile.com/live/ABHotUpdates/|https://dl-core.cdn.freefiremobile.com/live/ABHotUpdates/|a4332cb1c1a84e51dd77441e4856ed5a",
+    107: "1.7a99d677ab872769",
+}
+
+
+def build_login_and_data_payloads(
+    access_token: str,
+    open_id: str,
+    platform: Any,
+    game_version: str,
+    lang_code: str = "en",
+    region: str = "BD",
+    client_ip: Optional[str] = None,
+    device_id: Optional[str] = None,
+    device_profile: Optional[Dict[str, Any]] = None,
+    jwt_token: Optional[str] = None,
+) -> Tuple[bytes, bytes]:
+    device_id = device_id or f"Google|{uuid.uuid4()}"
+    plat_str = str(platform)
+    now_str_val = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    reg_upper = region.upper()
+
+    if not client_ip or client_ip == "direct":
+        if reg_upper == "IND":
+            client_ip = random.choice(INDIA_IPS)
+        else:
+            ip_pool = REGIONAL_IPS.get(reg_upper, REGIONAL_IPS["BD"])
+            client_ip = random.choice(ip_pool)
+
+    major_login = dict(_MAJOR_LOGIN_PROFILE)
+    major_login.update({
+        3:   now_str_val,
+        19:  device_id,
+        20:  client_ip,
+        21:  lang_code or "en",
+        22:  str(open_id),
+        23:  plat_str,
+        26:  reg_upper,
+        29:  str(access_token),
+        99:  plat_str,
+        100: plat_str,
+    })
+
+    if isinstance(device_profile, dict):
+        if device_profile.get("system_software"):
+            major_login[8] = str(device_profile["system_software"])
+        if device_profile.get("gpu_renderer"):
+            major_login[17] = str(device_profile["gpu_renderer"])
+        if device_profile.get("gpu_version"):
+            major_login[18] = str(device_profile["gpu_version"])
+        if device_profile.get("model"):
+            major_login[25] = str(device_profile["model"])
+
+    auth_field_29 = str(jwt_token) if jwt_token else str(access_token)
+    get_login_data = dict(_GET_LOGIN_DATA_PROFILE)
+    get_login_data.update({
+        3:   now_str_val,
+        7:   game_version or "1.134.21",
+        19:  device_id,
+        20:  client_ip,
+        21:  lang_code or "en",
+        22:  str(open_id),
+        23:  plat_str,
+        26:  reg_upper,
+        29:  auth_field_29,
+        99:  "0",
+        100: plat_str,
+    })
+
+    if isinstance(device_profile, dict):
+        if device_profile.get("system_software"):
+            get_login_data[8] = str(device_profile["system_software"])
+        if device_profile.get("gpu_renderer"):
+            get_login_data[17] = str(device_profile["gpu_renderer"])
+        if device_profile.get("gpu_version"):
+            get_login_data[18] = str(device_profile["gpu_version"])
+        if device_profile.get("model"):
+            get_login_data[25] = str(device_profile["model"])
+
+    cipher1 = AES.new(Config.AES_KEY, AES.MODE_CBC, Config.AES_IV)
+    enc_ml = cipher1.encrypt(pad(create_proto(major_login), AES.block_size))
+
+    cipher2 = AES.new(Config.AES_KEY, AES.MODE_CBC, Config.AES_IV)
+    enc_ld = cipher2.encrypt(pad(create_proto(get_login_data), AES.block_size))
+
+    return enc_ml, enc_ld
+def major_login(self, payload: bytes, login_url: str, release_version: str, retries: int = 3) -> Optional[Dict[str, Any]]:
+        url = f"{login_url.rstrip('/')}/MajorLogin"
+        hdrs = {
+            "Host": "loginbp.ppmainecoonghj.com",
+            "Accept": "*/*",
+            "Accept-Encoding": "deflate, gzip",
+            "Authorization": "Bearer ",
+            "Content-Type": "application/x-www-form-urlencoded",
+            "ReleaseVersion": release_version,
+            "User-Agent": f"UnityPlayer/{Config.UNITY_VERSION} (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+            "X-GA": "v1 1",
+            "X-GA-SV": str(int(time.time())),
+            "X-Unity-Version": Config.UNITY_VERSION,
+        }
+        for _ in range(retries):
+            try:
+                resp = self.session.post(url, headers=hdrs, data=payload, verify=False, timeout=8)
+                if resp.status_code != 200 or len(resp.content) < 40:
+                    continue
+                if b"Protection Bypass" in resp.content or b"account banned" in resp.content.lower():
+                    return None
+                best = None
+                best_score = -1
+                best_off = 0
+                for offset in [0, 64, 48, 32, 80, 16, 128, 8, 96, 60, 56, 40, 24, 20, 12, 4]:
+                    if offset >= len(resp.content):
+                        continue
+                    cb = resp.content[offset:]
+                    cand = decode_protobuf_dict(cb)
+                    if not cand:
+                        continue
+                    keys = set(cand.keys())
+                    has_jwt = ("8" in keys) or (8 in keys)
+                    has_url = ("10" in keys) or (10 in keys)
+                    score = len(cand) + (100 if has_jwt else 0) + (50 if has_url else 0)
+                    if score > best_score:
+                        best = cand
+                        best_score = score
+                        best_off = offset
+                    if has_jwt and has_url:
+                        break
+                if best and (("8" in best) or (8 in best)):
+                    best["__RAW_HEX__"] = resp.content.hex()
+                    best["__OFFSET__"] = best_off
+                    return best
+            except Exception:
+                time.sleep(0.05)
+        return None
+
+    def get_login_data(self, payload: bytes, jwt_token: str, server_url: str, release_version: str) -> Optional[Dict[str, Any]]:
+        base = server_url.rstrip("/")
+        url = f"{base}/GetLoginData"
+        hdrs = {
+            "Accept": "*/*",
+            "Accept-Encoding": "deflate, gzip",
+            "Authorization": f"Bearer {jwt_token}",
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Host": base.replace("https://", "").replace("http://", "").split("/")[0],
+            "ReleaseVersion": str(release_version),
+            "User-Agent": f"UnityPlayer/{Config.UNITY_VERSION} (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+            "X-GA": "v1 1",
+            "X-GA-SV": str(int(time.time())),
+            "X-Unity-Version": Config.UNITY_VERSION,
+            "X-EP-Counter": "1",
+        }
+        try:
+            resp = self.session.post(url, headers=hdrs, data=payload, verify=False, timeout=10)
+            if resp.status_code != 200 or len(resp.content) < 50:
+                return None
+            for off in [0, 64, 48, 32, 16, 8, 4]:
+                if off >= len(resp.content):
+                    continue
+                cand = decode_protobuf_dict(resp.content[off:])
+                if cand and ("6" in cand or 6 in cand or "7" in cand or 7 in cand):
+                    return cand
+            return None
+        except Exception:
+            return None
