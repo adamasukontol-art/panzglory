@@ -1847,7 +1847,10 @@ async def refresh_account_profile(account_data_or_uid: Any):
 
 # ==================== ACCOUNT WORKER & SQUAD COORDINATION ====================
 async def run_account_worker(account_data: dict, auth_uid: str, region_override: Optional[str] = None,
-                             clan_override: Optional[str] = None, group_id: str = "default"):
+                             clan_override: Optional[str] = None, group_id: str = "default") -> str:
+    """
+    Returns: "KICK" | "ERROR" | "OFFLINE"
+    """
     uid_str = str(account_data["uid"])
     account_id = str(account_data.get("account_id") or uid_str)
     region = (region_override or account_data.get("region") or "BD").upper()
@@ -1863,12 +1866,14 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
         auth_uid=auth_uid,
     )
 
-    # Auto Join Clan / Guild if specified
     clan_id = clan_override or os.environ.get("AUTO_JOIN_CLAN_ID", "")
     if clan_id and account_data.get("token"):
-        asyncio.create_task(join_clan(account_data["token"], clan_id, region=region, server_url=account_data.get("server_url"), release_version=account_data.get("release_version")))
+        asyncio.create_task(join_clan(
+            account_data["token"], clan_id, region=region,
+            server_url=account_data.get("server_url"),
+            release_version=account_data.get("release_version")
+        ))
 
-    # Initialize Team Group State
     if group_id not in _team_states:
         _team_states[group_id] = {
             "lock": asyncio.Lock(),
@@ -1886,8 +1891,8 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
     iv = account_data.get("iv_i", AES_IV)
 
     play_matches = []
+    kick_detected = False
 
-    # Team coordinator for Squad Leader
     async def _team_coordinator(writer: asyncio.StreamWriter):
         try:
             deadline = time.time() + TEAM_PEER_WAIT_TIMEOUT
@@ -1908,7 +1913,6 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
             bot_state.log(f"[TEAM {group_id}] {uid_str} is Squad Leader! Creating BR squad...", "success")
             await asyncio.sleep(TEAM_READY_DELAY)
 
-            # Send CGU BR Ranked Create Team Packet
             pkt = CGU_create_team(key, iv, region=region)
             if not writer.is_closing():
                 writer.write(pkt)
@@ -1916,8 +1920,11 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
 
             await asyncio.sleep(TEAM_CREATE_WAIT)
 
-            # Invite other 3 bots in group
-            invite_targets = [int(p["account_id"]) for u, p in peers_copy.items() if u != uid_str and str(p.get("account_id")).isdigit()]
+            invite_targets = [
+                int(p["account_id"])
+                for u, p in peers_copy.items()
+                if u != uid_str and str(p.get("account_id")).isdigit()
+            ]
             for tuid in invite_targets:
                 try:
                     inv = invite_player_in_team(tuid, key, iv, region=region)
@@ -1929,9 +1936,8 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                     pass
                 await asyncio.sleep(0.02)
 
-            # Loop sending ready and match start without spamming active search
             last_start_at = 0.0
-            while not bot_state.is_paused(uid_str):
+            while not bot_state.is_paused(uid_str) and not kick_detected:
                 if (time.time() - last_start_at) >= 12.0:
                     try:
                         rdy = ready_for_game(int(account_id), key, iv, region=region)
@@ -1939,7 +1945,6 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                             writer.write(rdy)
                             await writer.drain()
                         await asyncio.sleep(0.15)
-                        # Start BR Match
                         sm = CGU_start_match(int(account_id), key, iv, region=region)
                         if not writer.is_closing():
                             writer.write(sm)
@@ -1955,7 +1960,6 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
         except Exception as e:
             bot_state.log(f"Coordinator error: {e}", "error")
 
-    # Gateway TCP Loop & Match Listener
     ka_task = None
     coord_task = None
     writer = None
@@ -1969,11 +1973,13 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
             server_port = 39699
 
         rip = await resolve_host_cloudflare(server_host)
-        reader, writer = await asyncio.wait_for(asyncio.open_connection(rip, server_port, family=socket.AF_INET), timeout=8.0)
+        reader, writer = await asyncio.wait_for(
+            asyncio.open_connection(rip, server_port, family=socket.AF_INET),
+            timeout=8.0
+        )
         bot_state.register_writer(uid_str, writer)
         optimize_tcp_socket(writer.get_extra_info("socket"))
 
-        # Send TCP Online startup token packet (identical to CGUFASTGG reference logic)
         tcp_online = await build_tcp_startup_packet(
             account_id=account_id,
             token=account_data.get("token") or "",
@@ -1986,7 +1992,6 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
         writer.write(bytes.fromhex(tcp_online))
         await writer.drain()
 
-        # Send initial keepalive
         ka = await send_keep_alive(region)
         if ka:
             writer.write(ka)
@@ -1996,7 +2001,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
         bot_state.update_status(uid_str, "ONLINE")
 
         async def _keepalive_loop():
-            while not bot_state.is_paused(uid_str):
+            while not bot_state.is_paused(uid_str) and not kick_detected:
                 await asyncio.sleep(3.0)
                 try:
                     if writer and not writer.is_closing():
@@ -2011,14 +2016,16 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
 
         async with team_state["lock"]:
             team_state["peers"][uid_str] = {"writer": writer, "account_id": account_id}
-            if team_state["leader_uid"] is None or uid_str < str(team_state["leader_uid"]):
+            if team_state["leader_uid"] is None:
                 team_state["leader_uid"] = uid_str
+            elif uid_str not in team_state["members"] and len(team_state["members"]) == 0:
+                team_state["leader_uid"] = uid_str
+        team_state["members"].add(uid_str)
 
-        # Launch Squad Coordinator if leader
         coord_task = asyncio.create_task(_team_coordinator(writer))
 
-        # Main read loop (with Free Fire TCP frame reassembly)
         recv_buf = bytearray()
+
         async def _read_next_frame():
             while True:
                 if len(recv_buf) >= 5:
@@ -2053,7 +2060,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                     return b""
                 recv_buf.extend(chunk)
 
-        while not bot_state.is_paused(uid_str):
+        while not bot_state.is_paused(uid_str) and not kick_detected:
             try:
                 data = await _read_next_frame()
             except asyncio.TimeoutError:
@@ -2062,11 +2069,25 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                 break
 
             hex_data = data.hex()
+            low_hex = hex_data.lower()
+
+            # 🔴 FIX: DETEKSI KICK DARI SERVER (bb00 code=11)
+            if "bb00" in low_hex or ("bb" in low_hex[:4] and data[0] == 0xbb):
+                bot_state.log(
+                    f"[KICK] {uid_str}: server kick detected (bb00) -> will invalidate cache & backoff",
+                    "warning"
+                )
+                kick_detected = True
+                cache_invalidate(uid_str)
+                try:
+                    br_engine.cache_invalidate(uid_str)
+                except Exception:
+                    pass
+                break
 
             # Handle Team Invite (CMD 0500)
             if hex_data.startswith("05") and len(data) > 10:
                 try:
-                    # Accept invite if received from leader
                     if team_state["leader_uid"] != uid_str:
                         acc = accept_team_invite(int(team_state["leader_uid"] or 0), group_id, key, iv, region=region)
                         if not writer.is_closing():
@@ -2139,41 +2160,84 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
             except Exception:
                 pass
 
+    except asyncio.TimeoutError:
+        bot_state.log(f"Worker timeout for {uid_str}", "warning")
+        return "ERROR"
     except Exception as e:
         bot_state.log(f"Worker session error for {uid_str}: {e}", "error")
+        return "ERROR"
     finally:
         bot_state.update_status(uid_str, "OFFLINE")
         async with team_state["lock"]:
             team_state["peers"].pop(uid_str, None)
+            team_state["members"].discard(uid_str)
+            if team_state["leader_uid"] == uid_str:
+                team_state["leader_uid"] = next(iter(team_state["peers"]), None)
+
+    return "KICK" if kick_detected else "OFFLINE"
 
 
 async def account_loop_guest(uid: str, password: str, region_override: Optional[str] = None,
                              clan_override: Optional[str] = None, group_id: str = "default"):
     uid_str = str(uid)
     bot_state.account_workers[uid_str] = asyncio.current_task()
+
+    kick_count = 0
+    kick_window_start = time.time()
+    KICK_THRESHOLD = 4
+    KICK_WINDOW = 60.0
+    KICK_COOLDOWN = 45.0
+
     while True:
         try:
             bot_state.update_status(uid_str, "CONNECTING")
             ad = await process_account_uid_pass(uid_str, password, region_override)
+
             if ad == "BANNED":
                 bot_state.update_status(uid_str, "ERROR")
                 bot_state.log(f"[BANNED] Account {uid_str} banned — stopping worker", "error")
                 break
+
             if not ad:
                 bot_state.log(f"Login failed for {uid_str}. Retrying in 2s...", "warning")
                 await asyncio.sleep(2)
                 continue
 
+            if time.time() - kick_window_start > KICK_WINDOW:
+                kick_count = 0
+                kick_window_start = time.time()
+
             bot_state.log(f"[AUTHENTICATED] {uid_str} ({ad.get('nickname')}) | Group: {group_id}", "success")
-            await run_account_worker(ad, uid_str, region_override, clan_override, group_id=group_id)
-            await asyncio.sleep(0.15)
+            result = await run_account_worker(ad, uid_str, region_override, clan_override, group_id=group_id)
+
+            if result == "KICK":
+                kick_count += 1
+                bot_state.log(f"[KICK #{kick_count}/{KICK_THRESHOLD}] {uid_str} kicked by server", "warning")
+
+                if kick_count >= KICK_THRESHOLD:
+                    bot_state.log(
+                        f"[CIRCUIT BREAKER] {uid_str} kicked {kick_count}x in {KICK_WINDOW}s. "
+                        f"Cooldown {KICK_COOLDOWN}s...", "error"
+                    )
+                    bot_state.update_status(uid_str, "ERROR")
+                    await asyncio.sleep(KICK_COOLDOWN)
+                    kick_count = 0
+                    kick_window_start = time.time()
+                    continue
+
+                backoff = min(10.0, 0.5 * (2 ** (kick_count - 1)))
+                bot_state.log(f"[BACKOFF] {uid_str} retry in {backoff:.1f}s", "info")
+                await asyncio.sleep(backoff)
+                continue
+
+            await asyncio.sleep(0.5)
 
         except asyncio.CancelledError:
             bot_state.update_status(uid_str, "OFFLINE")
             break
         except Exception as e:
             bot_state.log(f"Loop error for {uid_str}: {e}", "error")
-            await asyncio.sleep(1.5)
+            await asyncio.sleep(2.0)
 
 
 # ==================== FOUR-ACCOUNT SQUAD CREATION ====================
@@ -3836,10 +3900,9 @@ def create_web_app() -> aiohttp.web.Application:
     app = aiohttp.web.Application()
 
     # Route mappings
-    app.router.add_get("/", serve_login)
+    app.router.add_get("/", serve_index)
     app.router.add_get("/login", serve_login)
     app.router.add_get("/dashboard", serve_dashboard)
-    app.router.add_get("/index", serve_index)
     app.router.add_get("/admin-panel", serve_admin)
     app.router.add_get("/admin-panel/", serve_admin)
 
