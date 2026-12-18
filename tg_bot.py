@@ -37,6 +37,21 @@ Belum ada akaun? /daftar USERNAME PASSWORD (baki mula 0)
 
 Mesej password akan dipadam automatik."""
 
+USER_COMMANDS = [("start", "Menu utama"), ("login", "Sambung akaun web"), ("daftar", "Daftar akaun web"),
+                 ("saldo", "Semak baki"), ("push", "Push glory"), ("redeem", "Tebus kod kupon"),
+                 ("status", "Status akaun"), ("help", "Bantuan"), ("logout", "Putuskan akaun")]
+ADMIN_COMMANDS = USER_COMMANDS[:-1] + [
+    ("admin", "Panel admin"), ("pushes", "Push berjalan"), ("logs", "Log console / logs on|off"),
+    ("addcredit", "Tambah kredit TG_ID JUMLAH"), ("users", "Senarai user"), ("newuser", "Buat user"),
+    ("resetpw", "Reset password user"), ("setcredits", "Set kredit user"), ("deluser", "Padam user"),
+    ("coupons", "Senarai kupon"), ("coupon", "Buat kupon"), ("delcoupon", "Padam kupon"),
+    ("clearused", "Buang kupon terpakai"), ("notices", "Senarai notis"), ("notice", "Hantar notis"),
+    ("delnotice", "Padam notis"), ("pauseall", "Pause semua bot"), ("resumeall", "Resume semua bot"),
+    ("restartall", "Restart semua squad"), ("syncguilds", "Sync semua guild"), ("clearlogs", "Kosongkan log"),
+    ("squadpause", "Pause/run squad GID"), ("squadrestart", "Restart squad GID"),
+    ("squaddelete", "Padam squad GID"), ("tune", "Setting engine"), ("history", "History push"),
+    ("settings", "Setting engine semasa"), ("logout", "Putuskan akaun")]
+
 ADMIN_HELP = """<b>Command admin</b>
 /admin - panel &amp; ringkasan
 /pushes - push berjalan
@@ -97,6 +112,23 @@ class TelegramBot:
         self.error = ""
         self._stop = False
         self._fails: dict = {}
+        self.link_codes: dict = {}  # one-time code -> expiry, links a chat to the admin account
+        self.admin_username = "admin"
+
+    def make_link_code(self) -> str:
+        now = time.time()
+        self.link_codes = {k: v for k, v in self.link_codes.items() if v > now}
+        code = os.urandom(6).hex()
+        self.link_codes[code] = now + 600
+        return code
+
+    async def _set_menu(self, sess, token, chat, admin: bool):
+        cmds = ADMIN_COMMANDS if admin else USER_COMMANDS
+        try:
+            await self._tg(sess, token, "setMyCommands", scope={"type": "chat", "chat_id": chat},
+                           commands=[{"command": c, "description": d} for c, d in cmds])
+        except Exception:
+            pass
 
     @property
     def running(self) -> bool:
@@ -142,10 +174,11 @@ class TelegramBot:
             self.log(f"[TG] bot @{self.username} online")
             try:
                 await self._tg(sess, token, "setMyCommands", commands=[
-                    {"command": c, "description": d} for c, d in [
-                        ("start", "Menu utama"), ("login", "Sambung akaun web"), ("saldo", "Semak baki"),
-                        ("push", "Push glory"), ("redeem", "Tebus kod kupon"), ("status", "Status akaun"),
-                        ("admin", "Panel admin"), ("help", "Bantuan")]])
+                    {"command": c, "description": d} for c, d in USER_COMMANDS])
+                for cid, uname in load_config()["links"].items():
+                    me = await self._me(sess, uname)
+                    if me and me.get("is_admin"):
+                        await self._set_menu(sess, token, int(cid), True)
             except Exception:
                 pass
             self.live_task = asyncio.create_task(self._live_loop(sess, token))
@@ -292,11 +325,21 @@ class TelegramBot:
             cfg["links"] = {k: v for k, v in cfg["links"].items() if k != str(chat)}
             cfg["links"][str(chat)] = uname
             save_config(cfg)
+            await self._set_menu(sess, token, chat, bool(d.get("is_admin")))
             if d.get("is_admin"):
                 await say(f"Login admin berjaya (@{e(uname)}). Taip /admin.", ADMIN_KB)
             else:
                 await say(START_TEXT.format(cost=PUSH_COST, acct="@" + e(uname)), USER_KB)
             return
+        if cmd == "start" and a.startswith("link_"):
+            code = a[5:]
+            if self.link_codes.pop(code, 0) > time.time():
+                cfg["links"][str(chat)] = self.admin_username
+                save_config(cfg)
+                await self._set_menu(sess, token, chat, True)
+                return await say(f"✅ Chat ini dipautkan ke akaun admin (@{e(self.admin_username)}).\n"
+                                 "Semua command admin kini ada di menu. Taip /admin.", ADMIN_KB)
+            return await say("Kod pautan tamat tempoh atau tidak sah. Jana semula di panel admin.")
         if cmd in ("start", "help", "bantuan") and not user:
             return await say(NOT_LINKED)
         if not user:
@@ -316,6 +359,7 @@ class TelegramBot:
             cfg["links"].pop(str(chat), None)
             save_config(cfg)
             self.live_chats.discard(chat)
+            await self._set_menu(sess, token, chat, False)
             return await say("Akaun diputuskan. /login untuk sambung semula.")
         if cmd == "saldo":
             return await say(f"💰 Baki @{e(user)}: <b>{credits}</b> kredit")
