@@ -2417,12 +2417,11 @@ def _page_path(name: str) -> str:
     return p if os.path.exists(p) else os.path.join(CURRENT_DIR, name)
 
 
-async def serve_index(request):
-    path = _page_path("index.html")
-    if os.path.exists(path):
-        with open(path, "r", encoding="utf-8") as f:
-            return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>PANZX CONTROL CENTER</h1><p>index.html not found</p>", content_type="text/html")
+async def serve_home(request):
+    """Landing page is the login page; signed-in users go straight to the dashboard."""
+    if _current_user(request):
+        raise aiohttp.web.HTTPFound("/dashboard")
+    return await serve_login(request)
 
 
 async def serve_dashboard(request):
@@ -3922,14 +3921,25 @@ async def api_admin_history(request):
 _tg_instance = None
 
 
+_tg_tokens: dict = {}
+
+
+def _tg_session_for(username: str) -> str:
+    """Session cookie for a Telegram-linked web account. Admin rights come from
+    users.json at call time, so an unlinked or demoted account loses them."""
+    rec = load_users().get(username, {})
+    tok = _tg_tokens.get(username)
+    if not tok:
+        tok = _tg_tokens[username] = _make_session_token()
+    _sessions[tok] = {"username": username, "is_admin": bool(rec.get("is_admin")), "created": time.time()}
+    return tok
+
+
 def _tg_get() -> "tg_bot.TelegramBot":
     global _tg_instance
     if _tg_instance is None:
-        tok = _make_session_token()
-        _sessions[tok] = {"username": "__admin__", "is_admin": True, "created": time.time()}
         _tg_instance = tg_bot.TelegramBot(
-            f"http://127.0.0.1:{WEB_PORT}", tok, ADMIN_USERNAME, ADMIN_PASSWORD,
-            log=lambda m: print_info(m))
+            f"http://127.0.0.1:{WEB_PORT}", _tg_session_for, log=lambda m: print_info(m))
     return _tg_instance
 
 
@@ -3944,7 +3954,7 @@ def _tg_status() -> dict:
         "token_from_env": bool(os.environ.get("TELEGRAM_BOT_TOKEN")),
         "bot_username": bot.username,
         "error": bot.error,
-        "authorized_chats": len(cfg.get("chats", [])),
+        "authorized_chats": len(cfg.get("links", {})),
     }
 
 
@@ -3975,7 +3985,7 @@ async def api_admin_telegram(request):
         if "enabled" in body:
             cfg["enabled"] = bool(body["enabled"])
         if body.get("revoke_chats"):
-            cfg["chats"] = []
+            cfg["links"] = {}
         if cfg["enabled"] and not tg_bot.effective_token(cfg):
             return aiohttp.web.json_response({"ok": False, "error": "Masukkan token bot dahulu"})
         tg_bot.save_config(cfg)
@@ -3989,10 +3999,9 @@ def create_web_app() -> aiohttp.web.Application:
     app = aiohttp.web.Application()
 
     # Route mappings
-    app.router.add_get("/", serve_index)
+    app.router.add_get("/", serve_home)
     app.router.add_get("/login", serve_login)
     app.router.add_get("/dashboard", serve_dashboard)
-    app.router.add_get("/index", serve_index)
     app.router.add_get("/admin", serve_admin)
     app.router.add_get("/admin-panel", serve_admin)
     app.router.add_get("/admin-panel/", serve_admin)
@@ -4073,7 +4082,6 @@ async def main():
     print_success(f"PANZX BR Rank Glory Web Server Online -> http://localhost:{WEB_PORT}")
     print_info(f"User Portal      : http://localhost:{WEB_PORT}/")
     print_info(f"Guild Dashboard  : http://localhost:{WEB_PORT}/dashboard")
-    print_info(f"Live Console     : http://localhost:{WEB_PORT}/index")
     print_info(f"Admin Panel      : http://localhost:{WEB_PORT}/admin-panel")
 
     try:
