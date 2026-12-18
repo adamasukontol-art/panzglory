@@ -3955,6 +3955,7 @@ def _tg_status() -> dict:
         "bot_username": bot.username,
         "error": bot.error,
         "authorized_chats": len(cfg.get("links", {})),
+        "admin_chats": sum(1 for u in cfg.get("links", {}).values() if load_users().get(u, {}).get("is_admin")),
     }
 
 
@@ -3984,6 +3985,16 @@ async def api_admin_telegram(request):
             cfg["token"] = tok
         if "enabled" in body:
             cfg["enabled"] = bool(body["enabled"])
+        link = None
+        if body.get("make_link"):
+            bot = _tg_get()
+            if not bot.running or not bot.username:
+                return aiohttp.web.json_response({"ok": False, "error": "Aktifkan bot dahulu"})
+            bot.admin_username = ADMIN_USERNAME
+            code = bot.make_link_code()
+            link = {"code": code, "url": f"https://t.me/{bot.username}?start=link_{code}",
+                    "command": f"/start link_{code}", "expires_in": 600}
+            return aiohttp.web.json_response({**_tg_status(), "link": link})
         if body.get("revoke_chats"):
             cfg["links"] = {}
         if cfg["enabled"] and not tg_bot.effective_token(cfg):
