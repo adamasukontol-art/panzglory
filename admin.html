@@ -27,7 +27,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 @keyframes rise{from{opacity:0;transform:perspective(900px) rotateX(16deg) translateY(24px)}to{opacity:1;transform:none}}
 .lh{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;margin-bottom:22px}
 .lg{width:68px;height:68px;border-radius:19px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,var(--fire),#8c1424);font-size:26px;box-shadow:0 8px 0 #5b0c18,0 18px 30px rgba(255,61,84,.3);transform:translateY(-4px)}
-.lg img{width:100%;height:100%;object-fit:cover}
+.lg img{width:100%;height:100%;object-fit:contain;background:#000}
 .lt{font:700 24px var(--head);font-style:italic;text-transform:uppercase;letter-spacing:.1em}.lt span{color:var(--fire)}.ls{margin-top:6px;font-size:13px;color:var(--dim)}
 .lf{position:relative;margin-bottom:12px}.lf>i{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}.lf:focus-within>i{color:var(--fire)}
 .lf input{width:100%;height:54px;padding:0 52px 0 46px;border-radius:14px;background:#05060a;border:1px solid var(--ln2);color:var(--tx);font:16px var(--mono);letter-spacing:.05em;box-shadow:0 3px 8px rgba(0,0,0,.6) inset}
@@ -50,7 +50,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .side{display:none}
 .top{position:sticky;top:0;z-index:300;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px 10px;background:rgba(7,8,12,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--ln2)}
 .br{display:flex;align-items:center;gap:11px;min-width:0}
-.bl{width:40px;height:40px;border-radius:12px;overflow:hidden;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,var(--fire),#8c1424);box-shadow:0 5px 0 #5b0c18;transform:translateY(-2px)}.bl img{width:100%;height:100%;object-fit:cover}
+.bl{width:40px;height:40px;border-radius:12px;overflow:hidden;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,var(--fire),#8c1424);box-shadow:0 5px 0 #5b0c18;transform:translateY(-2px)}.bl img{width:100%;height:100%;object-fit:contain;background:#000}
 .bn{font:700 16px var(--head);font-style:italic;text-transform:uppercase;letter-spacing:.1em}.bn span{color:var(--fire)}.bs{font-size:11.5px;color:var(--mut)}
 .main{position:relative;z-index:1;width:min(100%,1180px);margin:0 auto;padding:16px 14px calc(100px + env(safe-area-inset-bottom))}
 .dock{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:300;display:flex;padding:6px;gap:3px;border-radius:20px;background:rgba(15,18,26,.94);backdrop-filter:blur(14px);border:1px solid var(--ln2);box-shadow:0 20px 40px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.08) inset}
@@ -121,7 +121,7 @@ textarea{min-height:96px;resize:vertical}input::placeholder,textarea::placeholde
 </head>
 <body>
 <div id="ls"><div class="lc">
-  <div class="lh"><div class="lg"><img src="../assets/guild-emblem.png?v=3" alt=""></div><div><div class="lt">PANZX<span> ADMIN</span></div><div class="ls">Master Access</div></div></div>
+  <div class="lh"><div class="lg"><img src="/assets/logo.jpg?v=4" alt=""></div><div><div class="lt">PANZX<span> ADMIN</span></div><div class="ls">Master Access</div></div></div>
   <form id="lform">
     <div class="lf"><i class="fa-solid fa-user"></i><input id="un" type="text" value="admin" placeholder="USERNAME" autocomplete="username" required aria-label="Admin username" style="padding-right:14px"></div>
     <div class="lf"><i class="fa-solid fa-lock"></i><input id="pw" type="password" placeholder="ADMIN PASSWORD" autocomplete="current-password" required aria-label="Admin password"><button class="eye" id="eye" type="button" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye"></i></button></div>
@@ -133,12 +133,12 @@ textarea{min-height:96px;resize:vertical}input::placeholder,textarea::placeholde
 
 <div id="ac"><div class="app">
   <aside class="side">
-    <div class="br"><div class="bl"><img src="../assets/guild-emblem.png?v=3" alt=""></div><div><div class="bn">PANZX<span> ADMIN</span></div><div class="bs">Master Control</div></div></div>
+    <div class="br"><div class="bl"><img src="/assets/logo.jpg?v=4" alt=""></div><div><div class="bn">PANZX<span> ADMIN</span></div><div class="bs">Master Control</div></div></div>
     <nav class="sn" id="sn"></nav>
     <div class="sf"><button class="b3 g" type="button" data-a="logout"><i class="fa-solid fa-right-from-bracket"></i>Exit</button></div>
   </aside>
   <div>
-    <div class="top"><div class="br"><div class="bl"><img src="../assets/guild-emblem.png?v=3" alt=""></div><div><div class="bn">PANZX<span> ADMIN</span></div><div class="bs">Master Control</div></div></div><button class="bt d" type="button" data-a="logout"><i class="fa-solid fa-right-from-bracket"></i>Exit</button></div>
+    <div class="top"><div class="br"><div class="bl"><img src="/assets/logo.jpg?v=4" alt=""></div><div><div class="bn">PANZX<span> ADMIN</span></div><div class="bs">Master Control</div></div></div><button class="bt d" type="button" data-a="logout"><i class="fa-solid fa-right-from-bracket"></i>Exit</button></div>
     <main class="main">
       <div class="pb"><div><div class="pk">PANZX Glory · Administrasi</div><h1 id="ptitle">Overview</h1></div>
         <div class="pt"><input id="q" class="sr" type="search" placeholder="Cari user, kupon, history…" aria-label="Search"><button class="bt f" id="rf" type="button"><i class="fa-solid fa-rotate"></i>Refresh</button></div></div>

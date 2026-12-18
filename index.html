@@ -3,45 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#110e1b">
+<meta name="theme-color" content="#07080c">
 <title>PANZX GLORY • Live Indexer & Control Center</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <style>
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&display=swap");
 :root{
-  --bg:#110e1b;--s1:#1a1628;--s2:#221d34;--s3:#2c2642;
-  --line:rgba(214,205,255,.11);--line2:rgba(214,205,255,.2);
-  --text:#f3f0fb;--dim:#b3acc9;--muted:#7e7798;
-  --gold:#ff8a3d;--fire2:#ffb36b;--green:#7ef0b1;--cyan:#6fe3ff;--amber:#ffd166;--red:#ff6b7f;
-  --head:'Bricolage Grotesque',Inter,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;--r-m:14px;--r-l:22px
+  --bg:#07080c;--s1:#0f121a;--s2:#161a26;--s3:#202636;
+  --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);
+  --text:#f1f4f9;--dim:#a6aebf;--muted:#6c768a;
+  --gold:#ff3d54;--fire2:#ff8392;--green:#43f0a0;--cyan:#38d9ff;--amber:#ffd166;--red:#ff5d73;
+  --head:'Chakra Petch',Inter,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;--r-m:14px;--r-l:22px
 }
 *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 html{color-scheme:dark}
 body{min-height:100vh;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;
-  background-image:radial-gradient(60rem 30rem at 85% -10%,rgba(255,138,61,.12),transparent 60%),radial-gradient(50rem 30rem at -10% 100%,rgba(111,227,255,.08),transparent 60%);background-attachment:fixed}
+  background-image:radial-gradient(50rem 30rem at 85% -10%,rgba(56,217,255,.12),transparent 60%),radial-gradient(45rem 28rem at 0% 110%,rgba(255,61,84,.16),transparent 60%);background-attachment:fixed}
 button,input,a{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-right)) 60px max(14px,env(safe-area-inset-left))}
 
 /* Header */
-.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;margin-bottom:18px;background:rgba(17,14,27,.85);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;margin-bottom:18px;background:rgba(7,8,12,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
-.logo{width:42px;height:42px;border-radius:12px;overflow:hidden;flex:none;background:var(--s2);border:1px solid var(--line2)}
-.logo img{width:100%;height:100%;object-fit:cover;display:block}
+.logo{width:42px;height:42px;border-radius:12px;overflow:hidden;flex:none;background:#000;border:1px solid var(--line2)}
+.logo img{width:100%;height:100%;object-fit:contain;display:block}
 .brand-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .brand h1{font:800 18px/1 var(--head);letter-spacing:-.2px}
 .brand h1 span{color:var(--gold)}
 .brand p{color:var(--muted);font-size:12px;margin-top:3px}
-.live-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:rgba(126,240,177,.12);border:1px solid rgba(126,240,177,.3);color:var(--green);font-size:11px;font-weight:700}
+.live-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:rgba(67,240,160,.12);border:1px solid rgba(67,240,160,.3);color:var(--green);font-size:11px;font-weight:700}
 .live-pill i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:blink 1.6s infinite}
 @keyframes blink{50%{opacity:.3}}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 14px;border-radius:11px;background:var(--s2);border:1px solid var(--line2);font-size:12.5px;font-weight:600;text-decoration:none;transition:.15s}
 .btn:hover{background:var(--s3);border-color:var(--gold)}
-.btn.primary{background:linear-gradient(120deg,var(--gold),#ff6b4a);color:#1b0d05;border:0;font-weight:800}
-.btn.danger{color:var(--red);border-color:rgba(255,107,127,.3);background:rgba(255,107,127,.08)}
+.btn.primary{background:linear-gradient(120deg,#ff5a6e,var(--gold));color:#fff;border:0;font-weight:800}
+.btn.danger{color:var(--red);border-color:rgba(255,93,115,.3);background:rgba(255,93,115,.08)}
 .btn.small{padding:7px 11px;font-size:11.5px;border-radius:9px}
 
 /* Statistik */
@@ -67,8 +67,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .gi-card:hover{border-color:var(--line2)}
 .gi-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .gi-left{display:flex;align-items:center;gap:12px;min-width:0}
-.gi-av{position:relative;width:48px;height:48px;border-radius:13px;overflow:hidden;flex:none;border:2px solid var(--gold);background:var(--s2)}
-.gi-av img{width:100%;height:100%;object-fit:cover;display:block}
+.gi-av{position:relative;width:48px;height:48px;border-radius:13px;overflow:hidden;flex:none;border:2px solid var(--gold);background:#000}
+.gi-av img{width:100%;height:100%;object-fit:contain;display:block}
 .gi-av span{position:absolute;inset:auto 0 0 0;text-align:center;font-size:9px;font-weight:800;background:rgba(0,0,0,.7);color:var(--fire2);padding:1px 0}
 .gi-name{font:800 16px/1.2 var(--head);overflow-wrap:anywhere}
 .gi-id{font:600 11px var(--mono);color:var(--fire2);margin-top:3px}
@@ -111,10 +111,10 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .acc-name{font:800 15px/1.25 var(--head);overflow-wrap:anywhere}
 .acc-sub{font:600 11px var(--mono);color:var(--fire2);margin-top:3px}
 .acc-id{font-size:11.5px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;background:rgba(126,240,177,.12);color:var(--green);border:1px solid rgba(126,240,177,.3);font-size:11px;font-weight:700;white-space:nowrap}
-.pill.match{background:rgba(111,227,255,.12);color:var(--cyan);border-color:rgba(111,227,255,.35)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;background:rgba(67,240,160,.12);color:var(--green);border:1px solid rgba(67,240,160,.3);font-size:11px;font-weight:700;white-space:nowrap}
+.pill.match{background:rgba(56,217,255,.12);color:var(--cyan);border-color:rgba(56,217,255,.35)}
 .pill.warn{background:rgba(255,209,102,.12);color:var(--amber);border-color:rgba(255,209,102,.32)}
-.pill.off{background:rgba(255,107,127,.12);color:var(--red);border-color:rgba(255,107,127,.32)}
+.pill.off{background:rgba(255,93,115,.12);color:var(--red);border-color:rgba(255,93,115,.32)}
 .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
 .acc-stats{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:12px;margin:11px 0}
 .acc-stats b{color:var(--text);font-variant-numeric:tabular-nums}
@@ -130,14 +130,14 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .log.info{color:var(--dim)}.log.success{color:var(--green)}.log.warning{color:var(--amber)}.log.error{color:var(--red)}
 
 /* Dialog */
-.overlay{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:16px;background:rgba(10,8,18,.8);backdrop-filter:blur(8px)}
+.overlay{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:16px;background:rgba(3,4,7,.82);backdrop-filter:blur(8px)}
 .overlay.show,.overlay.open{display:grid}
 .dialog{width:min(420px,100%);padding:22px;border-radius:var(--r-l);background:var(--s2);border:1px solid var(--line2);box-shadow:0 30px 80px rgba(0,0,0,.6);max-height:calc(100svh - 32px);overflow:auto}
 .dialog h3{display:flex;align-items:center;gap:9px;margin:0 0 14px;font:800 17px var(--head)}
 .field{display:grid;gap:7px;margin:12px 0}
 .field label{font-size:12px;color:var(--dim);font-weight:600}
 .field input{width:100%;height:46px;padding:0 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line2);color:var(--text);outline:none;font-size:16px}
-.field input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,138,61,.16)}
+.field input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,61,84,.2)}
 .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .toasts{position:fixed;top:72px;right:14px;left:14px;z-index:90;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 .toast{pointer-events:auto;padding:12px 16px;border-radius:12px;background:var(--s3);border:1px solid var(--line2);border-left:4px solid var(--cyan);font-size:13px;font-weight:600;box-shadow:0 14px 34px rgba(0,0,0,.45);animation:in .25s}
@@ -164,7 +164,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <div class="logo"><img src="../assets/guild-emblem.png?v=3" alt=""></div>
+      <div class="logo"><img src="/assets/logo.jpg?v=4" alt=""></div>
       <div>
         <div class="brand-row"><h1>PANZX <span>GLORY INDEXER</span></h1><span class="live-pill"><i></i>Live</span></div>
         <p>Live clan telemetry, weekly glory growth chart &amp; bot match indexer</p>
@@ -355,7 +355,7 @@ function renderGuildIndexer(){
     <div class="gi-card">
       <div class="gi-top">
         <div class="gi-left">
-          <div class="gi-av"><img src="../assets/guild-emblem.png?v=3" alt=""><span>LV.${lv}</span></div>
+          <div class="gi-av"><img src="/assets/logo.jpg?v=4" alt=""><span>LV.${lv}</span></div>
           <div style="min-width:0">
             <div class="gi-name">${esc(name)}</div>
             <div class="gi-id">Guild ID: ${esc(cid)}</div>
@@ -429,21 +429,21 @@ function renderWeeklyChart(cInfo, fallbackGain, totalMatchesAll){
       <div class="ckpi"><div class="l">This week gain</div><div class="v up">+${shownGain.toLocaleString()}</div></div>
     </div>
     <div class="cbars">
-      <div class="cbar-row"><span class="lbl">Started was</span><div class="cbar-track"><div class="cbar-fill" style="width:${pInit}%;background:linear-gradient(90deg,#3a3256,#5b507f)"></div></div><span class="val">${initW.toLocaleString()}</span></div>
-      <div class="cbar-row"><span class="lbl">Current weekly</span><div class="cbar-track"><div class="cbar-fill" style="width:${pNow}%;background:linear-gradient(90deg,#ff8a3d,#ffb36b)"></div></div><span class="val">${shownNow.toLocaleString()}</span></div>
-      <div class="cbar-row"><span class="lbl">+Weekly gain</span><div class="cbar-track"><div class="cbar-fill" style="width:${pGain}%;background:linear-gradient(90deg,#2fb67a,#7ef0b1)"></div></div><span class="val" style="color:var(--green)">+${shownGain.toLocaleString()}</span></div>
+      <div class="cbar-row"><span class="lbl">Started was</span><div class="cbar-track"><div class="cbar-fill" style="width:${pInit}%;background:linear-gradient(90deg,#2c3346,#4a546b)"></div></div><span class="val">${initW.toLocaleString()}</span></div>
+      <div class="cbar-row"><span class="lbl">Current weekly</span><div class="cbar-track"><div class="cbar-fill" style="width:${pNow}%;background:linear-gradient(90deg,#ff3d54,#ff8392)"></div></div><span class="val">${shownNow.toLocaleString()}</span></div>
+      <div class="cbar-row"><span class="lbl">+Weekly gain</span><div class="cbar-track"><div class="cbar-fill" style="width:${pGain}%;background:linear-gradient(90deg,#22b878,#43f0a0)"></div></div><span class="val" style="color:var(--green)">+${shownGain.toLocaleString()}</span></div>
     </div>
     <div class="chart-svg-box">
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
         <defs>
           <linearGradient id="idx-glory-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#6fe3ff" stop-opacity="0.3"/>
-            <stop offset="100%" stop-color="#6fe3ff" stop-opacity="0.01"/>
+            <stop offset="0%" stop-color="#38d9ff" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="#38d9ff" stop-opacity="0.01"/>
           </linearGradient>
         </defs>
         <path d="${area}" fill="url(#idx-glory-grad)"/>
-        <path d="${line}" fill="none" stroke="#6fe3ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="${coords[coords.length-1][0]}" cy="${coords[coords.length-1][1]}" r="4.2" fill="#ff8a3d"/>
+        <path d="${line}" fill="none" stroke="#38d9ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="${coords[coords.length-1][0]}" cy="${coords[coords.length-1][1]}" r="4.2" fill="#ff3d54"/>
       </svg>
       <div class="chart-foot">
         <span>${esc(ptsArr[0].t || "Start")} (${minV.toLocaleString()})</span>
