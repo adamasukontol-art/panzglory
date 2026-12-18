@@ -2760,7 +2760,7 @@ async def api_register(request):
     users[u] = {
         "password": _hash_password(p),
         "is_admin": False,
-        "credits": 20,
+        "credits": 0,
         "guilds": [],
         "created": time.time(),
     }
@@ -2851,7 +2851,22 @@ async def api_start_guild(request):
         "at": time.time()
     })
     save_users(users)
-    asyncio.create_task(create_four_accounts(region, guild_id, count, "PANZX", owner_username=s["username"]))
+    async def _launch_and_refund(uname, rec_at):
+        made = []
+        try:
+            made = await create_four_accounts(region, guild_id, count, "PANZX", owner_username=uname)
+        except Exception as ex:
+            print_error(f"Launch failed for {uname}: {ex}")
+        if not made:  # nothing started: give the credits back
+            us = load_users()
+            ur = us.get(uname)
+            if ur is not None:
+                ur["credits"] = ur.get("credits", 0) + count
+                ur["guilds"] = [g for g in ur.get("guilds", []) if g.get("at") != rec_at]
+                save_users(us)
+                print_warning(f"Refunded {count} credits to {uname}: launch produced no bots")
+
+    asyncio.create_task(_launch_and_refund(s["username"], u["guilds"][-1]["at"]))
     return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"]})
 
 
