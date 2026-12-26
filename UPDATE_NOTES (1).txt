@@ -1,0 +1,150 @@
+2026-12-24 BUILD 0105 nested-log-gate-cmd5: roster/cmd10/queue frames no longer print huge nested-fields log or scan for assignment; nested log only for assignment-size xx00 frames after queue. cmd5 (0300) assignment parse unchanged. Extract fresh folder, delete __pycache__, confirm BUILD_VERSION line.
+
+Updated 2026-12-23 with latest SHANTO GLORY PRO fixes (applicable ones):
+- Client/play version 1.135.1 -> 1.135.3 (OB56)
+- Dead clientbp.ggpolarbear.com -> clientbp.ppmainecoonghj.com
+- Authorization "Bearer " trailing-space fix (httpx illegal header)
+- OB55 defaults -> OB56
+Not ported: dashboard/Telegram key/device isolation (different structure), BR team/match cycle (this is CS rank engine, own team logic preserved).
+Excluded from zip for safety: accs.txt, token_cache.json, udp_logs.txt (account/token cache). Copy your own accs/token cache back if needed. Keep zip private.
+
+2026-12-23 MajorLogin HTTP 500 fix + full guest generator update:
+- ROOT CAUSE: MajorRegister used current OB56 GEN AES key/IV (worked), but
+  MajorLogin/GetLoginData enc_aes() used old pre-OB56 KEY/IV, so server
+  could not decrypt login payload -> HTTP 500. KEY/IV in cs_engine.py,
+  anugl_match_engine.py, homer_player/skilluse.py now OB56 GEN pair.
+- Version pinned OB56 / 1.135.3 (fetched remote_version no longer drifts).
+- Grant: legacy form token/grant first (Rc), then v2 fallback.
+- MajorRegister: loginbp host all regions, rc_<region> lang, field16=2,
+  nickname <=12.
+- GetLoginData: region-aware profile (BD field83 2019121229, IND 2019121269),
+  was hardcoded IND/tata for all regions.
+- ChooseRegion helper added. MSDK UA app code 2019118525.
+- guest_generator.py already Rc-based (register datadome, form grant,
+  MajorRegister loginbp, MajorLogin/GetLoginData/ChooseRegion).
+- TCP reconnect loop fix: OnLine 73xx/ChaT 92xx prefix + repeated server-time (old 72xx/81xx/71xx framing gateway close korto), key/IV normalize, keepalive 3s, reconnect exponential backoff cap 15s.
+2026-12-23 capture update: dl-sg-production host -> wildflamestudio.com (accept invite field24); TCP frame splitter for coalesced xx19 (1219/1819/1D19) + 0500/0300/0600 frames in nggl reader; gateway keepalive 5s -> 3s. Capture showed no new version/cmd: OB56, UDP 10013, 447/448/hello opcodes, RUDP 513/768 already known.
+2026-12-23 Homer equip: payloads rebuilt from exact fields + GEN-key encrypt (old fixed ciphertext HTTP500). GGRE field22 updated. Slave TCP: drain reader while waiting + fresh auth ts per reconnect.
+
+Slave TCP reset fix: auth ts = login server_time like leader (was fresh local epoch -> gateway reset <0.5s); informational gateway :39800 ChaT+keepalive+drain per capture (functional :39698 + informational both open); diag log gw/chat/prefix/len.
+
+Slave TCP closed-before-team-code fix:
+- Leader creates team FIRST (no all-TCP barrier wait), diag log same as slaves.
+- Slaves wait team_code, then sequential 1s apart: fresh re-login
+  (cached guest token + token_cache invalidated, new JWT/key/iv/ts),
+  connect + join immediately. Informational gateway after join.
+- Leader/slave auth: same build_auth_packet; auth_len=842 = 26B header
+  + 816B padded JWT. Compare leader diag auth_len in log.
+
+2026-12-23 online fix:
+- Parallel login+equip 4 accounts (was sequential), Online/Joined x/4/Match started logs.
+- Homer equip-verified cache (homer_verified.json): cached account = 1 profile check only.
+  ClaimAvatar 400 CLAIMED treated as done.
+- KAI_LOGGIN port: auth 2nd timestamp = current epoch, auth-only TCP send
+  (no immediate keepalive), /Ping before GetLoginData.
+
+2026-12-23 23:41 0b00 frame parse+decode log, gateway rotation all functional addrs, fresh login no cache, chat field32 fallback.
+
+Single-session fix: one MajorLogin per account, same JWT/key/iv/ts for Homer equip HTTP + TCP auth, no slave fresh re-login, per-account lock, duplicate squad accounts deduped. 0b00 log now fields+field1+payload_hex.
+
+2026-12-23 23:55 BUILD_VERSION=2026-12-23.2355-kawsar-bd-profile
+- BD MajorLogin/GetLoginData profile ported exactly from KAWSAR BD working
+  (nggl_core/cs_engine/anugl): version 1.135.3 (was 1.132.21 in nggl/anugl),
+  samsung SM-E135F Android14, carrier "Carrier" (was airtel), lang rc_bd
+  (was en), 4G (was 2G), field83 2019121229, Dhaka/C, BD ip 103.230.105.1.
+  Device-profile (lobe) override removed.
+- Log er prothome BUILD_VERSION dekhabe. Na dekhale purono build cholche:
+  zip ta FRESH folder e extract koro, purono folder er upor overwrite na,
+  ar __pycache__ folder delete kore run koro.
+
+2026-12-24 BUILD_VERSION=2026-12-24.0005-ready-start-queueack
+- Ready fix: slaves op15 ready on join, leader waits Ready 4/4, own ready, then start.
+  Age ready packet-i jeto na, leader start ekai -> matchmaking solo, match e dhukto na.
+- Start packet KAWSAR BD-working shape {op9, uid,3:1,4:3,IDC3 ping410,8:1,13:1,14:1}.
+- No queue-ack 10s hole re-ready+start (max 3 try). Queue ack log 0500 subcmd9.
+- Match-found scan f400/c100/0300 sob frame e (ip:port+token), log server/token yes/no.
+- Fresh folder e extract, __pycache__ delete. BUILD_VERSION line dekhe confirm.
+
+BUILD 2026-12-24.0025: server cmd10 = queue ack, no re-ready loop, wait match-found 60s. Fresh extract, delete __pycache__.
+
+2026-12-24 slave join-confirm fix (BUILD 2026-12-24.0030):
+- ROOT CAUSE: slave frame handling was gated on holder['start_sent']
+  (leader-only flag) and sat outside the frame loop, so Joined/Ready
+  never fired and leader waited 90s in team, match never started.
+- Slave: join sent log with teamcode; per-frame roster scan
+  (0500 frame / team_code / own id in payload) -> join confirm ->
+  Joined x/4 + ready packet + Ready x/4.
+- No confirm in 10s: slave ready anyway (fallback log).
+- Leader: start fallback 15s after teamcode if joins incomplete
+  (ready all assumed), barrier-not-ready no longer aborts start.
+Fresh folder extract, delete __pycache__, confirm BUILD_VERSION.
+
+2026-12-24.0035: Restored original CS-rank start packet op9 {uid, IDC1/IDC2}; KAWSAR BR start shape broke CS queue (cmd10, no match-found). Create mode_id=15 ranked=9 unchanged. Fresh extract, delete __pycache__.
+
+2026-12-24.0045 assignment distribution:
+- All bots' TCP readers keep scanning every frame after start (frame +
+  raw-buffer scan for coalesced/stuck frames), log frame-after-start
+  ptype/cmd per bot and assignment scan server/token/key yes/no.
+- Match-wide server/mode/map/udp_key shared from first assignment;
+  each bot still needs its OWN field4 token (original CS: token is the
+  account JWT for UDP 447/448, never borrowed from another bot).
+  Token-only or server-only partial frames merge until complete.
+- Assignment wait after first UDP: 30s -> 90s, readers not cancelled.
+Fresh extract, delete __pycache__, confirm BUILD_VERSION.
+
+2026-12-24.0055 CS eligibility: mode_id15/ranked6 correct (original+capture). Guest CS ranked needs level>=12; level/honor now logged per account, level<12 stops with clear reason (no wait/retry), honor<80 warns. Fresh extract, delete __pycache__.
+
+BUILD 2026-12-24.0060-cs-no-ready-idc3
+- CS level 2 thekei khela jay: level-12 eligibility gate removed, level/honor log only.
+- Ready op15 removed everywhere (original CS had no ready); leader original start op9 only after joined 4/4.
+- Start/create/join IDC fixed: BD IDC3/IDC1/IDC2 with ping+region (was IDC1/IDC2 only / missing ping).
+- Fresh folder e extract, __pycache__ delete, BUILD_VERSION confirm.
+
+BUILD 2026-12-24.0065-scan-all-frames-any-port
+- Match-found scan: ALL frames scanned (functional xx00 any type/cmd,
+  raw buffer, informational gateway), not only 0300/cmd5.
+- Port filter removed: assignment ip:port any port 1-65535 accepted
+  (old 9000-12000 dropped assignments outside it); only functional/
+  informational gateway ports 39698/39800 excluded so roster gateway
+  address is not mistaken for match server.
+- Raw byte scan added: ip:port / eyJ token / udp key found even when
+  xx00 payload is not clean protobuf strings.
+- Log per xx00 frame after start: "[tag] scan a300 len=634 cmd=None
+  server=no token=no key=no" (+ info-gateway scan line), so queue
+  searching frames show exactly what assignment scan found.
+- Fresh folder e extract, __pycache__ delete, BUILD_VERSION confirm.
+
+BUILD 2026-12-24.0070-hello-no-wait-447
+- Hello bytes/tag unchanged (0x63, _2585, assignment ip:port).
+- No hello ack in 2s -> 447+448 sent without waiting; recv-any UDP logged (first 5).
+- Fresh folder extract, delete __pycache__, confirm BUILD_VERSION.
+
+BUILD 2026-12-24.0080-cmd2-post-ack-joined
+- cmd2 join ack after 447/448: reply ACK 0100 + ping/tick, resend 448 once,
+  treat cmd2 as joined (seen_match_state + state.joined_at), stop 447/448 resend loop.
+  Pre-startup cmd2 (hello ack) unchanged. Keepalive ping task already running.
+- Fresh folder extract, delete __pycache__, confirm BUILD_VERSION.
+
+2026-12-24 BUILD 0085 structured assignment only:
+- Raw scan no longer completes assignment (wrong key/token guess caused UDP decode-fail).
+- Key/token/server only from structured field5 frame; log structured=yes/no, wait structured frame.
+- Fresh folder extract, delete __pycache__.
+
+2026-12-24 BUILD 0090 leader cmd5 distribute:
+- Leader cmd5 frame may carry all players' assignments; parse every
+  structured assignment and distribute by uid (JWT claim first, then
+  frame uid field). Unmatched/ambiguous never borrowed.
+- Log: "[S1] assignment source=0300/cmd5 via=[M] matched_by=jwt-uid".
+- Slave TCP readers stay alive after start: assignment wait no longer
+  breaks at 90s after first UDP; waits until deadline.
+- Fresh folder extract, delete __pycache__, confirm BUILD_VERSION.
+
+2026-12-24.0115-queue-ack-any-bot
+- Queue ack global: cmd10 (any frame type, e.g. f100) or cmd11 (0300)
+  on ANY bot (leader/slave) sets queue_ack. Before, only leader 0500
+  cmd10 counted, so f100 cmd10 + 0300 cmd11 were seen in log but the
+  leader still said "No queue-ack in 10s; start again" and re-sending
+  start broke the queue. Now once acked, start is never re-sent.
+- accs.txt included in zip (private, accounts inside).
+
+0125: cmd8 queue-cancel handled before log dedupe (was missed on 2nd wait); cmd13 does not clear cancel; on cmd8 all 4 ready op15 + leader start once; match-found wait 60s max (was 180s) with elapsed logs. Original CS start op9 unchanged, no ready on first start (original had none).

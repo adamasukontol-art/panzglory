@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090716">
+<title>CS RANK panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#090716;--glass:rgba(255,255,255,.055);--line:rgba(255,255,255,.12);--text:#f4f2ff;--muted:#a8a2cf;
+--v:#7c5cff;--p:#ff3d8b;--a:#ffb23e;--c:#3cd9ff;--ok:#3ef2b0;--bad:#ff6b7d;
+--grad:linear-gradient(110deg,var(--v),var(--p) 55%,var(--a));--disp:"Sora",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;overflow-x:hidden;
+padding:max(22px,env(safe-area-inset-top)) 16px max(34px,env(safe-area-inset-bottom))}
+.orb{position:fixed;width:46vmax;height:46vmax;border-radius:50%;filter:blur(90px);opacity:.38;z-index:-1;pointer-events:none;animation:drift 22s ease-in-out infinite alternate}
+.o1{background:var(--v);top:-18vmax;left:-14vmax}.o2{background:var(--p);bottom:-22vmax;right:-16vmax;animation-delay:-8s}
+.o3{background:var(--c);width:26vmax;height:26vmax;top:38%;left:55%;opacity:.16;animation-delay:-14s}
+@keyframes drift{to{transform:translate(9vmax,6vmax) scale(1.18)}}
+main{max-width:660px;margin:0 auto}
+header{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.logo{position:relative;width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 .95rem var(--disp);letter-spacing:.02em}
+.logo:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--v),var(--p),var(--a),var(--c),var(--v));animation:spin 5s linear infinite;filter:drop-shadow(0 0 12px rgba(255,61,139,.55))}
+.logo:after{content:"";position:absolute;inset:3px;border-radius:50%;background:#120e2b}
+.logo span{position:relative;z-index:1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes spin{to{transform:rotate(1turn)}}
+h1{font:800 1.5rem/1.1 var(--disp);letter-spacing:-.02em;margin:0;background:linear-gradient(100deg,#fff 30%,#cfc4ff 60%,#ffd1e6);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s ease-in-out infinite alternate}
+@keyframes shine{to{background-position:100% 0}}
+.sub{margin:3px 0 0;font-size:.82rem;color:var(--muted)}
+.pill{margin-left:auto;display:flex;align-items:center;gap:8px;padding:7px 13px;border-radius:99px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:.82rem;font-weight:600;max-width:52%;transition:border-color .3s,box-shadow .3s}
+.pill b{flex:none;width:9px;height:9px;border-radius:50%;background:var(--muted);transition:background .3s}
+.pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill[data-state=running]{border-color:rgba(60,217,255,.55);box-shadow:0 0 22px rgba(60,217,255,.22)}
+.pill[data-state=running] b{background:var(--c);animation:pulse 1.1s infinite}
+.pill[data-state=done] b{background:var(--ok)}.pill[data-state=done]{border-color:rgba(62,242,176,.45)}
+.pill[data-state=failed] b{background:var(--bad)}.pill[data-state=failed]{border-color:rgba(255,107,125,.5)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(60,217,255,.7)}100%{box-shadow:0 0 0 9px rgba(60,217,255,0)}}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.stat{padding:13px 16px;border-radius:18px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.stat small{display:block;color:var(--muted);font-size:.78rem}
+.stat strong{font:800 1.55rem/1.2 var(--disp)}
+.stat strong.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.25);color:var(--a)}}
+.card{position:relative;border-radius:24px;padding:18px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 24px 60px -24px rgba(0,0,0,.7)}
+.card:before{content:"";position:absolute;inset:-1px;border-radius:25px;padding:1px;background:conic-gradient(from var(--r,0deg),transparent 0 70%,var(--p),var(--a),transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;animation:rot 6s linear infinite}
+@property --r{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes rot{to{--r:360deg}}
+.tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;border-radius:16px;background:rgba(0,0,0,.28);margin-bottom:16px}
+.tabs .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:12px;background:var(--grad);box-shadow:0 8px 22px -6px rgba(255,61,139,.6);transition:transform .45s cubic-bezier(.3,1.3,.5,1)}
+.tabs[data-i="1"] .ind{transform:translateX(100%)}.tabs[data-i="2"] .ind{transform:translateX(200%)}
+.tabs button{position:relative;z-index:1;background:none;border:0;color:var(--muted);font-family:inherit;font-weight:600;font-size:.84rem;line-height:1.2;padding:11px 4px;cursor:pointer;transition:color .3s}
+.tabs button[aria-selected=true]{color:#fff}
+section[role=tabpanel]:not([hidden]){animation:enter .4s cubic-bezier(.2,.9,.3,1)}
+@keyframes enter{from{opacity:0;transform:translateY(10px) scale(.985)}}
+form{display:grid;gap:15px}
+label,.label{display:grid;gap:7px;font-size:.88rem;font-weight:600}
+input[type=text],input[type=number],select{font:inherit;font-weight:500;color:var(--text);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:14px;padding:11px 14px;width:100%;min-height:48px;transition:border-color .25s,box-shadow .25s,background .25s}
+input::placeholder{color:#6f6a99}
+select option{background:#16112f}
+input:focus,select:focus{outline:0;border-color:var(--p);box-shadow:0 0 0 4px rgba(255,61,139,.18);background:rgba(0,0,0,.42)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hint{font-size:.85rem;color:var(--muted);margin:0}
+.error{color:var(--bad);font-size:.88rem;margin:0;min-height:1.3em}
+.accounts{border:1px solid var(--line);border-radius:16px;background:rgba(0,0,0,.26);max-height:236px;overflow:auto}
+.accounts label{display:flex;align-items:center;gap:12px;font-weight:500;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.07);min-height:48px;cursor:pointer;transition:background .2s;animation:enter .4s both;animation-delay:calc(var(--i,0)*35ms)}
+.accounts label:hover{background:rgba(124,92,255,.14)}
+.accounts label:last-child{border:0}
+.accounts label.all{font-weight:700;position:sticky;top:0;background:#171235;z-index:1}
+.accounts .meta{color:var(--muted);font-size:.8rem;margin-left:auto;white-space:nowrap}
+.accounts input{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;border-radius:7px;border:1.5px solid #6f6a99;display:grid;place-items:center;cursor:pointer;transition:.25s}
+.accounts input:before{content:"";width:10px;height:6px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) scale(0);margin-top:-2px;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.accounts input:checked{background:var(--grad);border-color:transparent;box-shadow:0 0 12px rgba(255,61,139,.5)}
+.accounts input:checked:before{transform:rotate(-45deg) scale(1)}
+.empty{padding:16px 14px;color:var(--muted);font-size:.88rem}
+.actions{display:flex;gap:10px}
+button.primary,button.secondary{font-family:inherit;font-weight:700;font-size:1rem;border-radius:16px;min-height:52px;padding:0 20px;cursor:pointer;transition:transform .2s,box-shadow .3s,opacity .3s}
+button.primary{position:relative;overflow:hidden;flex:1;border:0;color:#fff;background:var(--grad);background-size:200% 100%;box-shadow:0 14px 32px -10px rgba(255,61,139,.7);animation:flow 5s linear infinite alternate}
+@keyframes flow{to{background-position:100% 0}}
+button.primary:after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:sweep 3.2s ease-in-out infinite}
+@keyframes sweep{0%,55%{left:-60%}100%{left:130%}}
+button.primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 18px 38px -10px rgba(255,178,62,.65)}
+button.primary:active:not(:disabled){transform:scale(.97)}
+button.secondary{background:rgba(255,107,125,.08);color:var(--bad);border:1px solid rgba(255,107,125,.55)}
+button.secondary:hover{background:rgba(255,107,125,.2)}
+button:disabled{opacity:.5;cursor:not-allowed;animation:none;filter:saturate(.5)}
+button:disabled:after{display:none}
+button:focus-visible,input:focus-visible,select:focus-visible,.tabs button:focus-visible,pre:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.logh{display:flex;align-items:center;gap:10px;margin:26px 2px 10px}
+h2{font:700 1.02rem var(--disp);margin:0}
+.live{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.logh[data-state=running] .live{background:var(--ok);animation:pulse 1.1s infinite}
+#log{margin:0;background:rgba(5,3,16,.75);border:1px solid var(--line);border-radius:18px;padding:14px;font:.78rem/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;height:46vh;min-height:250px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:inset 0 0 40px rgba(124,92,255,.08)}
+#log .none{color:var(--muted)}
+#log .l{display:block;animation:ln .35s both}
+@keyframes ln{from{opacity:0;transform:translateX(-6px)}}
+#log .ok{color:var(--ok)}#log .bad{color:var(--bad)}#log .hm{color:#c7b8ff}#log .rd{color:var(--a);font-weight:700}#log .gn{color:var(--c)}
+footer{margin-top:24px;font-size:.78rem;color:var(--muted);text-align:center}
+.in{animation:rise .8s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--d,0)*90ms)}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+@media(max-width:420px){.row{grid-template-columns:1fr}.pill{max-width:46%}h1{font-size:1.3rem}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
+<main>
+  <header class="in">
+    <div class="logo"><span>CS</span></div>
+    <div><h1>CS RANK panel</h1><p class="sub">Create IDs, join guilds, play ranked.</p></div>
+    <div class="pill" id="status" data-state="idle" role="status" aria-live="polite"><b></b><span>Idle</span></div>
+  </header>
+
+  <div class="stats in" style="--d:1">
+    <div class="stat"><small>Saved IDs</small><strong id="stat-ids">0</strong></div>
+    <div class="stat"><small>Panel</small><strong id="stat-state">Idle</strong></div>
+  </div>
+
+  <div class="card in" style="--d:2">
+    <div class="tabs" id="tabs" data-i="0" role="tablist">
+      <i class="ind"></i>
+      <button type="button" role="tab" id="tab-group" aria-selected="true" aria-controls="pane-group">Create group</button>
+      <button type="button" role="tab" id="tab-guild" aria-selected="false" aria-controls="pane-guild">Guild request</button>
+      <button type="button" role="tab" id="tab-saved" aria-selected="false" aria-controls="pane-saved">Play saved IDs</button>
+    </div>
+
+    <section id="pane-group" role="tabpanel" aria-labelledby="tab-group">
+      <form id="form-group" novalidate>
+        <p class="hint">Makes 4 new IDs, sends each one a guild request, then the group goes into a CS RANK match.</p>
+        <label>Guild ID
+          <input type="text" id="g-guild" inputmode="numeric" autocomplete="off" placeholder="Numbers only">
+        </label>
+        <div class="row">
+          <label>Region
+            <select id="g-region">
+              <option>IND</option><option>ID</option><option>TH</option><option>ME</option>
+              <option>EUROPE</option><option>VN</option><option>BD</option><option>PK</option>
+              <option>TW</option><option>RU</option><option>NA</option><option>SAC</option>
+              <option>BR</option><option>SG</option><option>US</option>
+            </select>
+          </label>
+          <label>Matches
+            <input type="number" id="g-rounds" min="1" max="10000" value="1" inputmode="numeric">
+          </label>
+        </div>
+        <p class="error" id="err-group" role="alert"></p>
+        <div class="actions">
+          <button type="submit" class="primary" id="run-group">Create group</button>
+          <button type="button" class="secondary stop" hidden>Stop</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="pane-guild" role="tabpanel" aria-labelledby="tab-guild" hidden>
+      <form id="form-guild" novalidate>
+        <p class="hint">Sends a guild request from the saved accounts you pick.</p>
+        <label>Guild ID
+          <input type="text" id="r-guild" inputmode="numeric" autocomplete="off" placeholder="Numbers only">
+        </label>
+        <div class="label">Accounts
+          <div class="accounts" id="accounts"></div>
+        </div>
+        <p class="error" id="err-guild" role="alert"></p>
+        <div class="actions">
+          <button type="submit" class="primary" id="run-guild">Send guild request</button>
+          <button type="button" class="secondary stop" hidden>Stop</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="pane-saved" role="tabpanel" aria-labelledby="tab-saved" hidden>
+      <form id="form-saved" novalidate>
+        <p class="hint">Runs CS RANK matches with IDs you already made. No new IDs are created. Pick at least two.</p>
+        <div class="label">Accounts
+          <div class="accounts" id="saved-accounts"></div>
+        </div>
+        <div class="row">
+          <label>Matches
+            <input type="number" id="s-rounds" min="1" max="10000" value="1" inputmode="numeric">
+          </label>
+          <label>Guild ID (optional)
+            <input type="text" id="s-guild" inputmode="numeric" autocomplete="off" placeholder="Skip if not needed">
+          </label>
+        </div>
+        <p class="error" id="err-saved" role="alert"></p>
+        <div class="actions">
+          <button type="submit" class="primary" id="run-saved">Play saved IDs</button>
+          <button type="button" class="secondary stop" hidden>Stop</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div class="logh in" id="logh" data-state="idle" style="--d:3"><i class="live"></i><h2>Live log</h2></div>
+  <pre id="log" class="in" style="--d:4" tabindex="0" aria-label="Job log"><span class="none">Nothing has run yet.</span></pre>
+
+  <footer>Free source by the MIDxCYBERZONE team. Contact the admin if you see someone selling this.</footer>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var since = 0, running = false, accounts = [], gen = 0;
+
+  function api(path, body) {
+    var opts = body === undefined ? {} : {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    };
+    return fetch(path, opts).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (!r.ok) throw new Error(data.error || 'Request failed');
+        return data;
+      });
+    });
+  }
+
+  // Tabs
+  var TABS = ['group', 'guild', 'saved'];
+  function showTab(name) {
+    TABS.forEach(function (n, i) {
+      $('tab-' + n).setAttribute('aria-selected', String(n === name));
+      $('pane-' + n).hidden = n !== name;
+      if (n === name) $('tabs').dataset.i = i;
+    });
+  }
+  TABS.forEach(function (n) { $('tab-' + n).onclick = function () { showTab(n); }; });
+
+  // Saved accounts (guild request tab and play saved IDs tab)
+  function renderList(boxId, allId, cls) {
+    var box = $(boxId);
+    box.textContent = '';
+    if (!accounts.length) {
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'No saved accounts yet. Create a group first.';
+      box.appendChild(empty);
+      return;
+    }
+    var all = document.createElement('label');
+    all.className = 'all';
+    var allBox = document.createElement('input');
+    allBox.type = 'checkbox'; allBox.checked = true; allBox.id = allId;
+    all.appendChild(allBox);
+    all.appendChild(document.createTextNode('All accounts (' + accounts.length + ')'));
+    box.appendChild(all);
+    accounts.forEach(function (a, i) {
+      var row = document.createElement('label');
+      row.style.setProperty('--i', Math.min(i, 12));
+      var cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = true; cb.value = a.n; cb.className = cls;
+      var name = document.createElement('span');
+      name.textContent = a.name;
+      var meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = a.uid + ' \u00b7 ' + a.region;
+      row.appendChild(cb); row.appendChild(name); row.appendChild(meta);
+      box.appendChild(row);
+      cb.onchange = function () { syncAll(boxId, allId, cls); };
+    });
+    allBox.onchange = function () {
+      box.querySelectorAll('.' + cls).forEach(function (c) { c.checked = allBox.checked; });
+    };
+  }
+  function syncAll(boxId, allId, cls) {
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('#' + boxId + ' .' + cls));
+    $(allId).checked = boxes.every(function (c) { return c.checked; });
+  }
+  function renderAccounts() {
+    renderList('accounts', 'acc-all', 'acc');
+    renderList('saved-accounts', 'sv-all', 'sv');
+    var s = $('stat-ids');
+    if (s.textContent !== String(accounts.length)) {
+      s.textContent = accounts.length;
+      s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop');
+    }
+  }
+  function loadAccounts() {
+    return api('/api/accounts').then(function (d) { accounts = d.accounts || []; renderAccounts(); })
+      .catch(function () {});
+  }
+
+  // Running state
+  function setRunning(isRunning) {
+    running = isRunning;
+    $('run-group').disabled = isRunning;
+    $('run-guild').disabled = isRunning;
+    $('run-saved').disabled = isRunning;
+    document.querySelectorAll('.stop').forEach(function (b) { b.hidden = !isRunning; });
+  }
+  function setStatus(state, text) {
+    var el = $('status');
+    el.dataset.state = state;
+    el.lastChild.textContent = text;
+    $('logh').dataset.state = state;
+    $('stat-state').textContent = { idle: 'Idle', running: 'Running', done: 'Done', failed: 'Stopped' }[state] || 'Idle';
+  }
+
+  // Log (each line is its own span so it can be coloured)
+  var logEl = $('log'), logEmpty = true;
+  function lineClass(t) {
+    if (/fail|error|invalid|not verified|not confirmed|stopped|HTTP=(?!200)\d+|no HTTP response/i.test(t)) return 'bad';
+    if (/===/.test(t)) return 'rd';
+    if (/\[HOMER\]/.test(t)) return /HTTP=200|Homer=True/.test(t) ? 'ok' : 'hm';
+    if (/Gen =>|finished|accepted|HTTP=200/i.test(t)) return 'ok';
+    if (/\[\d\/\d\]|\[LOGIN\]/.test(t)) return 'gn';
+    return '';
+  }
+  function appendLog(lines) {
+    if (!lines.length) return;
+    if (logEmpty) { logEl.textContent = ''; logEmpty = false; }
+    var atBottom = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 40;
+    var frag = document.createDocumentFragment();
+    lines.forEach(function (t) {
+      var s = document.createElement('span');
+      s.className = ('l ' + lineClass(t)).trim();
+      s.textContent = t;
+      frag.appendChild(s);
+    });
+    logEl.appendChild(frag);
+    while (logEl.childNodes.length > 1500) logEl.removeChild(logEl.firstChild);
+    if (atBottom) logEl.scrollTop = logEl.scrollHeight;
+  }
+  function resetLog() {
+    gen++; since = 0; logEmpty = true; logEl.textContent = '';
+  }
+
+  function poll() {
+    var myGen = gen;
+    api('/api/logs?since=' + since).then(function (d) {
+      if (myGen !== gen) return;           // log was reset while this request was in flight
+      if (d.next < since) { resetLog(); poll(); return; }   // a new job started elsewhere
+      appendLog(d.lines || []);
+      since = d.next;
+      var wasRunning = running;
+      setRunning(!!d.running);
+      if (d.running) setStatus('running', 'Running: ' + d.title);
+      else if (d.exit_code === null || d.exit_code === undefined) setStatus('idle', 'Idle');
+      else if (d.exit_code === 0) setStatus('done', 'Finished');
+      else setStatus('failed', 'Stopped or failed (exit ' + d.exit_code + ')');
+      if (wasRunning && !d.running) loadAccounts();
+    }).catch(function () { setStatus('failed', 'Panel not reachable'); });
+  }
+
+  function start(path, body, errEl) {
+    errEl.textContent = '';
+    api(path, body).then(function () { resetLog(); poll(); })
+      .catch(function (e) { errEl.textContent = e.message; });
+  }
+
+  $('form-group').onsubmit = function (e) {
+    e.preventDefault();
+    start('/api/create_group', {
+      guild_id: $('g-guild').value.trim(),
+      region: $('g-region').value,
+      rounds: parseInt($('g-rounds').value, 10) || 0
+    }, $('err-group'));
+  };
+  $('form-guild').onsubmit = function (e) {
+    e.preventDefault();
+    var picked = Array.prototype.slice.call(document.querySelectorAll('#accounts .acc'))
+      .filter(function (c) { return c.checked; }).map(function (c) { return parseInt(c.value, 10); });
+    start('/api/guild_request', {
+      guild_id: $('r-guild').value.trim(),
+      accounts: picked.length === accounts.length && picked.length ? 'all' : picked
+    }, $('err-guild'));
+  };
+  $('form-saved').onsubmit = function (e) {
+    e.preventDefault();
+    var picked = Array.prototype.slice.call(document.querySelectorAll('#saved-accounts .sv'))
+      .filter(function (c) { return c.checked; }).map(function (c) { return parseInt(c.value, 10); });
+    if (picked.length < 2) {
+      $('err-saved').textContent = 'Choose at least two saved accounts.';
+      return;
+    }
+    start('/api/play_saved', {
+      guild_id: $('s-guild').value.trim(),
+      rounds: parseInt($('s-rounds').value, 10) || 0,
+      accounts: picked.length === accounts.length ? 'all' : picked
+    }, $('err-saved'));
+  };
+  document.querySelectorAll('.stop').forEach(function (b) {
+    b.onclick = function () { api('/api/stop', {}).then(poll).catch(function () {}); };
+  });
+
+  loadAccounts();
+  poll();
+  setInterval(poll, 1000);
+})();
+</script>
+</body>
+</html>
