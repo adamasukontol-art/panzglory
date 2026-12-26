@@ -145,6 +145,8 @@ option{background:var(--s2)}input:focus,select:focus{border-color:var(--fire);bo
       <div class="fg g3">
         <div class="field"><label>Region</label><select id="g-region"><option value="BD">BD - Bangladesh</option><option value="IND">IND - India</option><option value="ID">ID - Indonesia</option><option value="ME">ME - Middle East</option><option value="PK">PK - Pakistan</option><option value="VN">VN - Vietnam</option><option value="TH">TH - Thailand</option><option value="BR">BR - Brazil</option><option value="SG">SG - Singapore</option><option value="NA">NA - North America</option><option value="US">US - United States</option><option value="SAC">SAC - South America</option><option value="RU">RU - Russia</option><option value="CIS">CIS - CIS</option><option value="TW">TW - Taiwan</option><option value="MY">MY - Malaysia</option><option value="PH">PH - Philippines</option><option value="EG">EG - Egypt</option></select></div>
         <div class="field"><label>Clan ID</label><input id="g-clan" inputmode="numeric" placeholder="e.g. 3101807266"></div>
+        <div class="field"><label>Mode</label><select id="g-mode" onchange="modeChg()"><option value="br">BR Glory</option><option value="cs">CS RANK (4 bots, gerak dalam match)</option></select></div>
+        <div class="field" id="g-rounds-f" style="display:none"><label>Jumlah match</label><input id="g-rounds" type="number" min="1" max="100" value="3"></div>
         <div class="field"><label>Squad Size</label><select id="g-count"><option value="1">1 Bot</option><option value="2">2 Bots</option><option value="3">3 Bots</option><option value="4" selected>4 Bots (Full)</option></select></div>
       </div>
       <div class="lf"><span><i class="fa-solid fa-shield-halved"></i>Squad terisolasi, jalan paralel.</span><span>Cost: <b id="g-cost">4 credits</b></span></div>
@@ -309,8 +311,23 @@ function prog(m,ft){const step=+(m&&m.step)||1,tot=+(m&&m.total)||ft||4,dn=+(m&&
   $("s1").className="stp "+(step>1?"dn":"on");$("l1").className="ln "+(step>1?"dn":"");$("s2").className="stp "+(step>=3?"dn":step===2?"on":"");$("l2").className="ln "+(step>=3?"dn":"");$("s3").className="stp "+(step>=3?"on":"");
   $("lg").textContent=dn+" / "+tot;$("lp").style.width=(step>=3?96:Math.max(10,Math.round(dn/Math.max(1,tot)*85)))+"%";$("lmg").textContent=(m&&m.stage_text)||"Live · menerima update akun"}
 function closeLd(){clearInterval(tI);clearInterval(pI);cls("m-ld");const b=$("lb");b.dataset.l="0";b.querySelector("i").className="fa-solid fa-bolt";updBtn()}
+function modeChg(){const cs=$("g-mode").value==="cs";$("g-rounds-f").style.display=cs?"":"none";if(cs)$("g-count").value="4";$("g-count").disabled=cs}
+async function launchCS(clan,region){
+  const rounds=+$("g-rounds").value||3;
+  if(me.credits<4){toast("Credit tidak cukup (perlu 4)","error");return}
+  const b=$("lb");b.dataset.l="1";b.disabled=true;b.querySelector("i").className="fa-solid fa-spinner";$("lt").textContent="Starting…";
+  $("lr").textContent=region;$("lc").textContent=clan;$("lk").textContent="4 credits";prog({step:1,done:0,total:4,stage_text:"CS RANK: menjana 4 akaun…"},4);$("m-ld").classList.add("on");
+  t0=Date.now();clearInterval(tI);tI=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$("le").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")},500);
+  try{const r=await fetch("/api/user/start_guild",{method:"POST",headers:J,body:JSON.stringify({guild_id:clan,count:4,region,mode:"cs",rounds})}),d=await r.json();
+    if(!d.ok){toast(d.error||"Gagal","error");closeLd();return}
+    toast("CS RANK launching…","success");me.credits=d.credits_left;$("cv").textContent=d.credits_left;await loadMe();
+    clearInterval(pI);pI=setInterval(async()=>{try{const pd=await(await fetch("/api/user/cs_status")).json();const L=pd.lines||[];
+      prog({step:pd.playing?3:2,done:pd.playing?4:1,total:4,stage_text:L.length?L[L.length-1].trim().slice(0,70):"CS RANK…"},4);
+      if(!pd.running&&Date.now()-t0>1500){clearInterval(pI);toast(pd.playing?"CS RANK selesai":"CS RANK gagal mula (credit dipulangkan)",pd.playing?"success":"error");await loadMe();setTimeout(closeLd,1200)}}catch(_){}},2000)}
+  catch(e){toast("Network error","error");closeLd()}}
 async function launch(){
   const clan=$("g-clan").value.trim(),count=+$("g-count").value,region=$("g-region").value;
+  if($("g-mode").value==="cs"){if(!clan){toast("Isi Clan ID","error");return}return launchCS(clan,region)}
   if(!clan){toast("Isi Clan ID","error");return}if(me.credits<count){toast("Credit tidak cukup","error");return}
   const b=$("lb");b.dataset.l="1";b.disabled=true;b.querySelector("i").className="fa-solid fa-spinner";$("lt").textContent="Starting…";
   $("lr").textContent=region;$("lc").textContent=clan;$("lk").textContent=count+" credit"+(count>1?"s":"");prog({step:1,done:0,total:count,stage_text:"Connecting ke "+region+"…"},count);$("m-ld").classList.add("on");
