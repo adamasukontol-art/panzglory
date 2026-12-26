@@ -2670,6 +2670,7 @@ class MoveState:
 
 _LIVE_UDP_GAMES = 0
 _GLOBAL_SHARD_LIVE = 0
+_DIAG_BODY_CMDS = frozenset((20001, 20012, 20038, 20000, 20005, 20010, 121, 3039, 135, 118, 400, 849))
 _UDP_NEEDED_CMDS = frozenset((1, 2, 3, 100, 101, 130, 1900, 1901, MSG_SYNC_SERVER_TIME, MSG_PLAYER_STATE_SYNC, 20011, 20012, 20038, 2000, 2001, 2012, 2038))
 _UDP_ZONE_CAPTURE_CMDS = _UDP_NEEDED_CMDS | frozenset((117, 330, 790, 877, 1267))
 _UDP_ZONE_INSPECT_CMDS = frozenset((117, 330, 790, 877, 1267))
@@ -2750,7 +2751,9 @@ async def phase_tick_2000_worker(sock, ip, port, key_bytes, mask, state, stop_ev
     prev_physx = None
     try:
         while not stop_event.is_set():
-            if state.slot is not None:
+            # Send the keepalive tick even before our own slot is known: without it the
+            # server never treats the bot as live and may never send the own-state echo.
+            if True:
                 cur_px = state.server_physx_state
                 if prev_physx is not None and prev_physx != cur_px and (cur_px in (3, 4)):
                     tick_val = 60
@@ -3023,6 +3026,7 @@ async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, accoun
         consecutive_resets = 0
         thunder_frames = [bytes.fromhex(x) for x in str(thunder).split('|') if x.strip()]
         sharma_bytes = bytes.fromhex(sharma)
+        _diag_seen = {}
 
         def _on_datagram(resp, saddr):
             nonlocal last_activity, last_game_activity, has_seen_game_sync, consecutive_resets, ack_state, hello_acked, hello_acked_at, join_match_rcv, rudp_highest_oid, completed, local_closed
@@ -3041,6 +3045,14 @@ async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, accoun
             except Exception:
                 pass
             cmd = frame['cmd']
+            if cmd in _DIAG_BODY_CMDS and _diag_seen.get(cmd, 0) < 3:
+                _diag_seen[cmd] = _diag_seen.get(cmd, 0) + 1
+                try:
+                    _hl = int(frame.get('headerLen') or 0)
+                    _bd = bytes(resp[_hl:_hl + int(frame.get('length') or 0)])
+                    print_info(f'[DIAG] m#{match_index} {account_id} cmd={cmd} kind={frame.get("kind")} flags={frame.get("flags")} len={frame.get("length")} head={_bd[:48].hex()}')
+                except Exception:
+                    pass
             if cmd in (20000, 20001, 20011, 20038):
                 move_state.sync_time_cmd = 20000
                 move_state.sync_move_cmd = 20001
