@@ -2679,6 +2679,47 @@ _ZONE_CAP_LOGGED = 0
 _UDP_MATCH_END_CMDS = frozenset((4, 5, 103, 407, 3500))
 _UDP_GAME_ACTIVITY_CMDS = frozenset((130, 101, 1900, 1901, MSG_SYNC_SERVER_TIME, MSG_PLAYER_STATE_SYNC, 20011, 20012, 20038, 20003, 20005, 20010, 2001, 2012, 2038, 2003, 2005, 2010))
 
+
+def _flag16_candidates(body, udp_key, aes_key, aes_iv):
+    """Try plausible decodings of S2C flags=16 bodies; yields (name, bytes). Diagnostic only."""
+    import zlib
+    res = []
+    def xor_cyc(data, k):
+        if not k:
+            return b''
+        return bytes(d ^ k[i % len(k)] for i, d in enumerate(data))
+    pre, pay = body[:4], body[4:]
+    for nm, data in (('all', body), ('pay', pay)):
+        res.append((f'{nm}/plain', data))
+        if udp_key:
+            res.append((f'{nm}/xor-udpkey', xor_cyc(data, bytes(udp_key))))
+            res.append((f'{nm}/xor-k0', bytes(d ^ udp_key[0] for d in data)))
+        for z in (lambda d: zlib.decompress(d), lambda d: zlib.decompress(d, -15)):
+            try:
+                res.append((f'{nm}/zlib', z(data)))
+            except Exception:
+                pass
+    res.append(('pay/xor-prefix', xor_cyc(pay, pre)))
+    try:
+        from Crypto.Cipher import AES as _A
+        ak = bytes(aes_key) if aes_key else b''
+        iv = bytes(aes_iv) if aes_iv else b''
+        if len(ak) == 16 and len(iv) == 16:
+            for nm, data in (('all', body), ('pay', pay)):
+                for mn, mk in (('ctr', lambda: _A.new(ak, _A.MODE_CTR, nonce=b'', initial_value=iv)),
+                               ('cfb', lambda: _A.new(ak, _A.MODE_CFB, iv=iv, segment_size=128)),
+                               ('ofb', lambda: _A.new(ak, _A.MODE_OFB, iv=iv))):
+                    try:
+                        res.append((f'{nm}/aes-{mn}', mk().decrypt(data)))
+                    except Exception:
+                        pass
+            nonce_iv = pre + iv[4:]
+            res.append(('pay/aes-cfb-preiv', _A.new(ak, _A.MODE_CFB, iv=nonce_iv, segment_size=128).decrypt(pay)))
+            res.append(('pay/aes-ctr-pre', _A.new(ak, _A.MODE_CTR, nonce=pre).decrypt(pay)))
+    except Exception:
+        pass
+    return res
+
 def _adaptive_live_count() -> int:
     return max(_LIVE_UDP_GAMES, _GLOBAL_SHARD_LIVE)
 
@@ -3027,6 +3068,7 @@ async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, accoun
         thunder_frames = [bytes.fromhex(x) for x in str(thunder).split('|') if x.strip()]
         sharma_bytes = bytes.fromhex(sharma)
         _diag_seen = {}
+        _diag_probe = {}
 
         def _on_datagram(resp, saddr):
             nonlocal last_activity, last_game_activity, has_seen_game_sync, consecutive_resets, ack_state, hello_acked, hello_acked_at, join_match_rcv, rudp_highest_oid, completed, local_closed
@@ -3051,6 +3093,12 @@ async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, accoun
                     _hl = int(frame.get('headerLen') or 0)
                     _bd = bytes(resp[_hl:_hl + int(frame.get('length') or 0)])
                     print_info(f'[DIAG] m#{match_index} {account_id} cmd={cmd} kind={frame.get("kind")} flags={frame.get("flags")} len={frame.get("length")} head={_bd[:48].hex()}')
+                    if frame.get('flags') == 16 and cmd in (20001, 20000) and _diag_probe.get(cmd, 0) < 2:
+                        _diag_probe[cmd] = _diag_probe.get(cmd, 0) + 1
+                        for _nm, _out in _flag16_candidates(_bd, udp_key_bytes, key, iv):
+                            _o = bytes(_out[:20])
+                            _hit = len(_out) >= 2 and _out[0] == 0 and _out[1] == 2
+                            print_info(f'[PROBE] cmd={cmd} {_nm} hit={_hit} out={_o.hex()}')
                 except Exception:
                     pass
             if cmd in (20000, 20001, 20011, 20038):
@@ -4653,6 +4701,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                 _writer_ref['w'].write(rdy)
                                 await _writer_ref['w'].drain()
                                 last_ready_sent_at = now_m
+                                print_info(f'[SQUAD] {uid_str} ready sent (searching={bool(ts.get("searching"))})')
                                 if ts.get('searching') and ts.get('search_started_at'):
                                     _search_started_at['t'] = ts.get('search_started_at')
                                 try:
