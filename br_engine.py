@@ -130,6 +130,8 @@ BR_MAP_ID = 1
 ANTI_AFK_MIN_INTERVAL = 1.8
 ANTI_AFK_MAX_INTERVAL = 3.5
 MATCH_SEARCH_TIMEOUT = 19.0
+SEARCH_RESEND_EVERY = 6.0
+SEARCH_TIMEOUTS_BEFORE_RELOGIN = 3
 MATCH_WATCHDOG_CHECK = 10.0
 REGION_ROTATION_LIST = ['ID', 'SG', 'TH', 'BD', 'VN', 'IND']
 ROTATE_REGION_ALWAYS = False      # 每 REGION_ROTATE_EVERY_N 次重连就换区，抢人多的池
@@ -2793,11 +2795,13 @@ async def auto_move_loop(sock, ip, port, key_bytes, mask, state, stop_event, lab
             return False
     next_report = time.time() + AUTO_MOVE_SPAWN_TIMEOUT
     while state.slot is None or state.server_pos is None:
-        if time.time() > next_report and DEBUG_TEAM_PACKETS:
+        if time.time() > next_report:
             print_warning(f'[MOVE]{label} waiting own-state: {state.diagnostics()}')
             next_report = time.time() + AUTO_MOVE_SPAWN_TIMEOUT
         if await wait(0.15):
+            print_warning(f'[MOVE]{label} stopped before own-state: {state.diagnostics()}')
             return
+    print_success(f'[MOVE]{label} own-state ok slot={state.slot} pos={state.server_pos}')
     pos = list(state.server_pos)
     seen_seq = state.server_update_seq
     heading = random.uniform(-math.pi, math.pi)
