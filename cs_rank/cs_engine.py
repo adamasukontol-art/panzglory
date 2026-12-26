@@ -93,7 +93,7 @@ AUTO_ACCEPT_FRIEND_REQUESTS = True
 REGION = "BD"
 LANG_CODE = "bn"
 
-SETTLE_AFTER_ALL_JOIN = 1.5
+SETTLE_AFTER_ALL_JOIN = 0.5
 SQUAD_PLAYERS = 4
 CS_MODE_ID = 15
 CS_MAP_ID = 1
@@ -2804,12 +2804,12 @@ async def _master_loop_once(acct, slave_ids, holder, match_infos, match_mode='CS
                 return
             holder['start_sent'] = True
             _wt0 = time.time()
-            while time.time() - _wt0 < 10:
+            while time.time() - _wt0 < 6:
                 if holder.get('queue_ack') or match_infos:
                     break
-                await asyncio.sleep(0.5)
+                await asyncio.sleep(0.2)
             if not (holder.get('queue_ack') or match_infos):
-                print(f'  No queue-ack/cmd10 in 10s (try {_qtry}/3)')
+                print(f'  No queue-ack/cmd10 in 6s (try {_qtry}/3)')
             else:
                 _qdeadline = time.time() + 60
                 print(f'  Queue started try {_qtry}/3 - waiting match-found max 60s state={holder.get("queue_state")}')
@@ -3072,9 +3072,9 @@ async def get_guest_token(uid, password, max_retries=6):
 
 # Wait for every local CS worker and TCP cleanup before returning.
 MATCH_ASSIGNMENT_TIMEOUT = 180.0
-MATCH_RETRY_DELAY = 5.0
+MATCH_RETRY_DELAY = 2.0
 REQUEUE_MIN_DELAY = 1.0  # Existing CS delay range.
-REQUEUE_MAX_DELAY = 15.0
+REQUEUE_MAX_DELAY = 4.0
 
 def next_requeue_delay(rng=random, match_mode="CS"):
     normalize_match_mode(match_mode)
