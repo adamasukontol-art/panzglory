@@ -6,3 +6,6 @@ protobuf
 requests
 aiohttp
 urllib3
+rich
+cfonts
+PyJWT

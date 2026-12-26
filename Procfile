@@ -1,1 +1,1 @@
-web: HOST=0.0.0.0 python app.py
+web: python main.py

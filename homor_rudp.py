@@ -1,5 +1,5 @@
 # ============================================================
-# RASIN  X  MEHEDI  —  homor_rudp.py  (ALL BUGS FIXED)
+# VIPER  —  homor_rudp.py  (ALL BUGS FIXED)
 # TEA-CBC + USE_ACTIVE_SKILL (cmd 248) + role equip
 # ============================================================
 import asyncio
@@ -189,49 +189,66 @@ def _crc7_buf(data: bytes) -> int:
 
 
 # ------------------------------------------------------------------ #
-#  USE_ACTIVE_SKILL
+#  USE_ACTIVE_SKILL (MATCHED WITH tools.py)
 # ------------------------------------------------------------------ #
 CMD_USE_ACTIVE_SKILL = 248
-SKILL_HOMOR = 5506   # FIXED: was 706, now 5506 (from capture decode)
+SKILL_HOMOR = 5506
 SEND_OPTION_SKILL = 1
 
 
-def build_skill_payload(skill_id: int, target_uid: int,
-                        tick: int, x: int, y: int, z: int) -> bytes:
-    return (
-        _uleb(skill_id)
-        + _uleb(target_uid)
-        + _zigzag(tick)
-        + _zigzag(x)
-        + _zigzag(y)
-        + _zigzag(z)
-    )
+def build_skill_payload(account_id: int, skill_id: int, tick: int = 0) -> bytes:
+    out = bytearray()
+    out += _uleb(int(account_id))
+    out += _uleb(int(skill_id))
+    out += _uleb(int(tick))
+    out += b"\x00" * 6
+    return bytes(out)
 
 
 def _build_rudp_frame(key_bytes: bytes, msg_key: int, order_id: int,
-                      cmd: int, enc_payload: bytes) -> bytes:
+                      cmd: int, enc_payload: bytes,
+                      layout: Optional[List[int]] = None,
+                      send_option: int = 1, flags: int = 1) -> bytes:
     k = key_bytes[0]
     kk = (k << 8) | k
-
     plen = len(enc_payload)
-    frame = bytearray()
-    frame.append(msg_key)
-    frame.append(0x00)
-    frame += struct.pack("<H", order_id ^ kk)
-    frame += struct.pack("<H", cmd ^ kk)
-    frame += struct.pack("<H", plen ^ kk)
-    frame += enc_payload
-    frame[1] = _crc7_buf(bytes(frame[2:]))
+
+    if layout is None:
+        layout = [0, 1, 2, 3, 4]
+    elif isinstance(layout, str):
+        layout = [int(c) for c in layout.strip()]
+    elif not isinstance(layout, list):
+        layout = list(layout)
+
+    hdr = bytearray([msg_key & 0xFF, 0x00])
+    for code in layout:
+        if code == 0:    # sendOption (1 byte)
+            hdr.append((send_option & 0xFF) ^ k)
+        elif code == 1:  # cmd (2 bytes)
+            v = ((cmd & 0xFFFF) ^ kk) & 0xFFFF
+            hdr += struct.pack("<H", v)
+        elif code == 2:  # orderId (2 bytes)
+            v = ((order_id & 0xFFFF) ^ kk) & 0xFFFF
+            hdr += struct.pack("<H", v)
+        elif code == 3:  # flags (1 byte, 1 = encrypted)
+            hdr.append((flags & 0xFF) ^ k)
+        elif code == 4:  # length (2 bytes)
+            v = ((plen & 0xFFFF) ^ kk) & 0xFFFF
+            hdr += struct.pack("<H", v)
+
+    frame = bytearray(hdr + enc_payload)
+    frame[1] = _crc7_buf(bytes(frame[2:])) & 0x7F
     return bytes(frame)
 
 
 def build_skill_packet(key_bytes: bytes, msg_key: int, order_id: int,
-                       skill_id: int, target_uid: int,
-                       tick: int, x: int, y: int, z: int) -> bytes:
-    raw_payload = build_skill_payload(skill_id, target_uid, tick, x, y, z)
-    enc_payload  = tea_encode(raw_payload, key_bytes)
+                       account_id: int, skill_id: int = SKILL_HOMOR,
+                       tick: int = 0, layout: Optional[List[int]] = None,
+                       *args, **kwargs) -> bytes:
+    raw_payload = build_skill_payload(account_id, skill_id, tick)
+    enc_payload = tea_encode(raw_payload, key_bytes)
     return _build_rudp_frame(key_bytes, msg_key, order_id,
-                              CMD_USE_ACTIVE_SKILL, enc_payload)
+                             CMD_USE_ACTIVE_SKILL, enc_payload, layout=layout)
 
 
 # ------------------------------------------------------------------ #
