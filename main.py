@@ -2825,6 +2825,53 @@ async def api_redeem(request):
     return aiohttp.web.json_response({"ok": True, "credits_added": credits, "new_balance": users[s["username"]]["credits"]})
 
 
+# ==================== CS RANK MODE (cs_rank/app.py as a subprocess) ====================
+CS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cs_rank")
+CS_REGIONS = ('IND', 'ID', 'TH', 'ME', 'EUROPE', 'VN', 'BD', 'PK', 'TW', 'RU', 'NA', 'SAC', 'BR', 'SG', 'US')
+CS_JOBS: Dict[str, dict] = {}
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+
+async def _run_cs_job(uname: str, guild_id: str, region: str, rounds: int, count: int, rec_at: float):
+    import collections
+    job = {"running": True, "rc": None, "playing": False, "lines": collections.deque(maxlen=300)}
+    CS_JOBS[uname] = job
+    proc = None
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            sys.executable, "-u", "app.py", "create_group", guild_id, region, str(rounds),
+            cwd=CS_DIR, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+            env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+        while True:
+            raw = await proc.stdout.readline()
+            if not raw:
+                break
+            line = _ANSI_RE.sub("", raw.decode("utf-8", "replace")).rstrip()
+            if not line:
+                continue
+            job["lines"].append(line)
+            if "[3/3]" in line:
+                job["playing"] = True
+            print_info(f"[CS {uname}] {line.strip()}")
+        job["rc"] = await proc.wait()
+    except Exception as ex:
+        job["lines"].append(f"error: {ex}")
+        print_error(f"CS RANK job failed for {uname}: {ex}")
+        job["rc"] = -1
+        if proc is not None and proc.returncode is None:
+            proc.kill()
+    finally:
+        job["running"] = False
+        if not job["playing"]:  # never reached the game: give the credits back
+            us = load_users()
+            ur = us.get(uname)
+            if ur is not None:
+                ur["credits"] = ur.get("credits", 0) + count
+                ur["guilds"] = [g for g in ur.get("guilds", []) if g.get("at") != rec_at]
+                save_users(us)
+                print_warning(f"Refunded {count} credits to {uname}: CS RANK squad never started")
+
+
 async def api_start_guild(request):
     s = _current_user(request)
     if not s:
@@ -2833,8 +2880,22 @@ async def api_start_guild(request):
     guild_id = str(body.get("clan_id") or body.get("guild_id", "")).strip()
     count = max(1, min(4, int(body.get("count", 4))))
     region = str(body.get("region", "BD")).upper()
+    mode = str(body.get("mode", "br")).lower()
     if not guild_id:
         return aiohttp.web.json_response({"ok": False, "error": "Guild / Clan ID is required"})
+    if mode == "cs":
+        if not guild_id.isdigit():
+            return aiohttp.web.json_response({"ok": False, "error": "Clan ID must be numeric"})
+        if region not in CS_REGIONS:
+            return aiohttp.web.json_response({"ok": False, "error": "Region not supported for CS RANK"})
+        count = 4  # CS RANK always creates a full squad of 4
+        try:
+            rounds = max(1, min(100, int(body.get("rounds", 3))))
+        except Exception:
+            rounds = 3
+        old_job = CS_JOBS.get(s["username"])
+        if old_job and old_job.get("running"):
+            return aiohttp.web.json_response({"ok": False, "error": "A CS RANK squad is already running for your account."})
     if bot_state.creating:
         return aiohttp.web.json_response({"ok": False, "error": "Another squad launch is already in progress. Wait a moment and retry."})
     users = load_users()
@@ -2865,8 +2926,22 @@ async def api_start_guild(request):
                 save_users(us)
                 print_warning(f"Refunded {count} credits to {uname}: launch produced no bots")
 
+    if mode == "cs":
+        asyncio.create_task(_run_cs_job(s["username"], guild_id, region, rounds, count, u["guilds"][-1]["at"]))
+        return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"], "mode": "cs"})
     asyncio.create_task(_launch_and_refund(s["username"], u["guilds"][-1]["at"]))
     return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"]})
+
+
+async def api_cs_status(request):
+    s = _current_user(request)
+    if not s:
+        return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
+    j = CS_JOBS.get(s["username"])
+    if not j:
+        return aiohttp.web.json_response({"ok": True, "running": False, "lines": [], "rc": None})
+    return aiohttp.web.json_response({"ok": True, "running": j["running"], "rc": j.get("rc"),
+                                      "playing": j.get("playing", False), "lines": list(j["lines"])[-30:]})
 
 
 async def api_teams(request):
@@ -4049,6 +4124,7 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_get("/api/auth/me", api_me)
     app.router.add_post("/api/user/redeem", api_redeem)
     app.router.add_post("/api/user/start_guild", api_start_guild)
+    app.router.add_get("/api/user/cs_status", api_cs_status)
     app.router.add_post("/api/user/change_password", api_change_password)
     app.router.add_get("/api/user/squad_info", api_squad_info)
     app.router.add_get("/api/user/history", api_history)
