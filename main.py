@@ -2838,9 +2838,9 @@ async def _run_cs_job(uname: str, guild_id: str, region: str, rounds: int, count
     CS_JOBS[uname] = job
     proc = None
     try:
-        proc = await asyncio.create_subprocess_exec(
+        proc = job["proc"] = await asyncio.create_subprocess_exec(
             sys.executable, "-u", "app.py", "create_group", guild_id, region, str(rounds),
-            cwd=CS_DIR, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+            cwd=CS_DIR, start_new_session=True, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
             env=dict(os.environ, PYTHONIOENCODING="utf-8"))
         while True:
             raw = await proc.stdout.readline()
@@ -2931,6 +2931,23 @@ async def api_start_guild(request):
         return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"], "mode": "cs"})
     asyncio.create_task(_launch_and_refund(s["username"], u["guilds"][-1]["at"]))
     return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"]})
+
+
+async def api_cs_stop(request):
+    s = _current_user(request)
+    if not s:
+        return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
+    j = CS_JOBS.get(s["username"])
+    proc = j.get("proc") if j else None
+    if not j or not j.get("running") or proc is None:
+        return aiohttp.web.json_response({"ok": True, "stopped": False})
+    try:
+        import signal
+        os.killpg(os.getpgid(proc.pid), signal.SIGTERM)  # app.py and its cs_worker child
+        j["lines"].append("stopped by user")
+    except Exception as ex:
+        print_warning(f"CS stop: {ex}")
+    return aiohttp.web.json_response({"ok": True, "stopped": True})
 
 
 async def api_cs_status(request):
@@ -4125,6 +4142,7 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_post("/api/user/redeem", api_redeem)
     app.router.add_post("/api/user/start_guild", api_start_guild)
     app.router.add_get("/api/user/cs_status", api_cs_status)
+    app.router.add_post("/api/user/cs_stop", api_cs_stop)
     app.router.add_post("/api/user/change_password", api_change_password)
     app.router.add_get("/api/user/squad_info", api_squad_info)
     app.router.add_get("/api/user/history", api_history)
