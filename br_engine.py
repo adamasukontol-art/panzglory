@@ -2867,6 +2867,103 @@ async def auto_move_loop(sock, ip, port, key_bytes, mask, state, stop_event, lab
         if await wait(bypass_packet_jitter(_adaptive_move_interval(), 0.2)):
             return
 
+HOMER_SKILL_ENABLED = os.environ.get('BR_SKILL_ENABLED', '1') != '0'
+HOMER_SKILL_ID = 5506
+HOMER_SKILL_CMD = 248
+HOMER_SKILL_INTERVAL = 2.0
+HOMER_SKILL_FIRST_DELAY = 1.5
+HOMER_SKILL_RELIABLE = os.environ.get('BR_SKILL_RELIABLE', '0') == '1'
+_HOMER_SKILL_C2S_OID = {}
+
+def _homer_uleb(v):
+    v = int(v) & 0xFFFFFFFFFFFFFFFF
+    out = bytearray()
+    while v >= 0x80:
+        out.append((v & 0x7F) | 0x80)
+        v >>= 7
+    out.append(v)
+    return bytes(out)
+
+def _homer_crc16_ccitt(data, crc=0xFFFF):
+    for b in data:
+        crc ^= b << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021) & 0xFFFF if crc & 0x8000 else (crc << 1) & 0xFFFF
+    return crc
+
+def build_homer_cast_body(player_id, skill_id, x, y, z, target_id=0):
+    # Layout from the working CS reference (skilluse.py HomorSkill.build_packet_body):
+    # uleb(player) uleb(skill) uleb(x) uleb(y) uleb(z) 3x sint16(0) uleb(target) crc16-BE
+    o = bytearray()
+    o += _homer_uleb(player_id) + _homer_uleb(skill_id)
+    o += _homer_uleb(x) + _homer_uleb(y) + _homer_uleb(z)
+    o += b'\x00' * 6
+    o += _homer_uleb(target_id)
+    o += _homer_crc16_ccitt(bytes(o)).to_bytes(2, 'big')
+    return bytes(o)
+
+async def homer_skill_loop(sock, ip, port, key_bytes, mask, state, stop_event, label=''):
+    """Cast Homer's active skill (id 5506, cmd 248) every ~2s once our own slot/position is known."""
+    loop = asyncio.get_running_loop()
+    ru, nr = _sync_layouts_from_mask(mask)
+    sent = 0
+    try:
+        while (state.slot is None or state.server_pos is None) and not stop_event.is_set():
+            try:
+                await asyncio.wait_for(stop_event.wait(), timeout=0.25)
+                return
+            except asyncio.TimeoutError:
+                pass
+        try:
+            await asyncio.wait_for(stop_event.wait(), timeout=HOMER_SKILL_FIRST_DELAY)
+            return
+        except asyncio.TimeoutError:
+            pass
+        while not stop_event.is_set():
+            try:
+                px, py, pz = state.server_pos
+                player_id = (5 << 24) | int(state.slot)
+                body = build_homer_cast_body(player_id, HOMER_SKILL_ID, px, py, pz, 0)
+                ack = None
+                if state.pending_ack is not None:
+                    ack, state.pending_ack = (state.pending_ack, None)
+                flags = 4 if ack is not None else 0
+                k = key_bytes[0]
+                v80 = (k << 8 | k) & 65535
+                if HOMER_SKILL_RELIABLE:
+                    oid = _HOMER_SKILL_C2S_OID.get(id(state), 0) & 65535
+                    _HOMER_SKILL_C2S_OID[id(state)] = oid + 1
+                    layout, so, oid_v = ru, 2, oid
+                else:
+                    layout, so, oid_v = nr, 0, None
+                hdr = bytearray([random.choice(AUTO_MOVE_MSG_KEYS) & 255, 0])
+                hdr += _sync_encode_header(layout, so, HOMER_SKILL_CMD, oid_v, flags, len(body), k, v80)
+                if ack is not None:
+                    a = ((int(ack) & 65535) ^ v80) & 65535
+                    hdr += bytes([a & 255, a >> 8, k])
+                pkt = bytearray(hdr) + body
+                pkt[1] = _sync_crc7_buff(0, memoryview(pkt)[2:]) & 127
+                res = _udp_send(loop, sock, bytes(pkt), (ip, port))
+                if res is not None:
+                    await res
+                sent += 1
+                if sent == 1 or sent % 15 == 0:
+                    print_info(f'[SKILL]{label} Homer cast #{sent} (cmd {HOMER_SKILL_CMD}, skill {HOMER_SKILL_ID}, player {player_id})')
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                if DEBUG_TEAM_PACKETS:
+                    print_warning(f'[SKILL]{label} send err: {e}')
+            try:
+                await asyncio.wait_for(stop_event.wait(), timeout=bypass_packet_jitter(HOMER_SKILL_INTERVAL, 0.15))
+                return
+            except asyncio.TimeoutError:
+                pass
+    except asyncio.CancelledError:
+        pass
+    finally:
+        _HOMER_SKILL_C2S_OID.pop(id(state), None)
+
 class _MatchUDPProtocol(asyncio.DatagramProtocol):
     def __init__(self, on_pkt, on_err):
         self.on_pkt = on_pkt
@@ -2886,7 +2983,7 @@ async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, accoun
     global _LIVE_UDP_GAMES
     _LIVE_UDP_GAMES += 1
     t0 = time.time()
-    ping_task = anti_task = move_task = tick_task = None
+    ping_task = anti_task = move_task = tick_task = skill_task = None
     transport = None
     ping_stop = asyncio.Event()
     anti_stop = asyncio.Event()
@@ -3067,12 +3164,14 @@ async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, accoun
         print_info(f'[MATCH #{match_index}] UDP Handshake -> {server_ip_port}')
 
         async def start_workers():
-            nonlocal anti_task, move_task, tick_task, anti_started
+            nonlocal anti_task, move_task, tick_task, anti_started, skill_task
             if anti_started:
                 return
             anti_started = True
             tick_task = asyncio.create_task(phase_tick_2000_worker(transport, rip, port, udp_key_bytes, match_code, move_state, move_stop))
             move_task = asyncio.create_task(auto_move_loop(transport, rip, port, udp_key_bytes, match_code, move_state, move_stop, label=f' #{match_index}'))
+            if HOMER_SKILL_ENABLED:
+                skill_task = asyncio.create_task(homer_skill_loop(transport, rip, port, udp_key_bytes, match_code, move_state, move_stop, label=f' #{match_index}'))
             if ENABLE_LEGACY_ANTI_AFK_FIRE:
                 anti_task = asyncio.create_task(anti_afk_worker(transport, rip, port, udp_key_bytes, match_code, account_id, anti_stop, match_index))
                 if DEBUG_TEAM_PACKETS:
@@ -3190,7 +3289,7 @@ async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, accoun
         anti_stop.set()
         move_stop.set()
         ping_stop.set()
-        _to_cancel = [t for t in (anti_task, move_task, tick_task, ping_task) if t and not t.done()]
+        _to_cancel = [t for t in (anti_task, move_task, tick_task, skill_task, ping_task) if t and not t.done()]
         for t in _to_cancel:
             t.cancel()
         if _to_cancel:
@@ -5307,6 +5406,22 @@ async def process_account_token(access_token):
         print_error(f'process_account_token: {e}')
         return None
 
+async def _prepare_homer(ad, label=''):
+    """Equip Homer (character + skill 5506 preset) via the game API so the in-match cast works."""
+    if os.environ.get('BR_HOMER_EQUIP', '1') == '0':
+        return None
+    try:
+        import homer_config, homer_equip
+        if not homer_config.EQUIP_ENABLED:
+            return None
+        res = await homer_equip.equip_homer(ad, ad.get('server_url'))
+        steps = '; '.join(f'{p}={c}' for p, c in res['steps'].items()) or ('cached' if res.get('cached') else 'no request')
+        print_info(f"[HOMER] {label} equip: {steps} | Homer={res.get('homer_character')} skill5506={res.get('homer_skill')}")
+        return res
+    except Exception as e:
+        print_warning(f'[HOMER] {label} equip failed: {type(e).__name__}: {e}')
+        return None
+
 async def run_account_worker(ad, label, group_id=None, clan_id=None):
     acc_id = str(ad['account_id'])
     info_task = None
@@ -5324,6 +5439,7 @@ async def run_account_worker(ad, label, group_id=None, clan_id=None):
     try:
         reg = ad.get('region', 'ID')
         ad['server_url'] = _normalize_server_url(ad.get('server_url'), reg)
+        await _prepare_homer(ad, label)
         _target_clan = str(clan_id or CLAN_ID or '').strip()
         if (AUTO_JOIN_CLAN or bool(clan_id)) and _target_clan:
             _auid = str(ad.get('auth_uid') or acc_id)
