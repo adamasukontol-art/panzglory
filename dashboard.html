@@ -150,6 +150,7 @@ option{background:var(--s2)}input:focus,select:focus{border-color:var(--fire);bo
         <div class="field"><label>Squad Size</label><select id="g-count"><option value="1">1 Bot</option><option value="2">2 Bots</option><option value="3">3 Bots</option><option value="4" selected>4 Bots (Full)</option></select></div>
       </div>
       <div class="lf"><span><i class="fa-solid fa-shield-halved"></i>Squad terisolasi, jalan paralel.</span><span>Cost: <b id="g-cost">4 credits</b></span></div>
+      <button class="btn3d" id="cs-stop" onclick="csStop()" style="display:none;margin-bottom:8px;background:#7a1f1f"><i class="fa-solid fa-stop"></i><span>Stop CS RANK yang sedang jalan</span></button>
       <button class="btn3d" id="lb" onclick="launch()"><i class="fa-solid fa-bolt"></i><span id="lt">Launch Guild</span></button>
     </div>
   </aside>
@@ -311,6 +312,8 @@ function prog(m,ft){const step=+(m&&m.step)||1,tot=+(m&&m.total)||ft||4,dn=+(m&&
   $("s1").className="stp "+(step>1?"dn":"on");$("l1").className="ln "+(step>1?"dn":"");$("s2").className="stp "+(step>=3?"dn":step===2?"on":"");$("l2").className="ln "+(step>=3?"dn":"");$("s3").className="stp "+(step>=3?"on":"");
   $("lg").textContent=dn+" / "+tot;$("lp").style.width=(step>=3?96:Math.max(10,Math.round(dn/Math.max(1,tot)*85)))+"%";$("lmg").textContent=(m&&m.stage_text)||"Live · menerima update akun"}
 function closeLd(){clearInterval(tI);clearInterval(pI);cls("m-ld");const b=$("lb");b.dataset.l="0";b.querySelector("i").className="fa-solid fa-bolt";updBtn()}
+async function csChk(){try{const pd=await(await fetch("/api/user/cs_status")).json();$("cs-stop").style.display=(pd.ok&&pd.running)?"":"none"}catch(_){}}
+async function csStop(){if(!confirm("Hentikan skuad CS RANK yang sedang jalan?"))return;await fetch("/api/user/cs_stop",{method:"POST"});toast("CS RANK dihentikan","info");setTimeout(csChk,1500)}
 function modeChg(){const cs=$("g-mode").value==="cs";$("g-rounds-f").style.display=cs?"":"none";if(cs)$("g-count").value="4";$("g-count").disabled=cs}
 async function launchCS(clan,region){
   const rounds=+$("g-rounds").value||3;
@@ -323,7 +326,8 @@ async function launchCS(clan,region){
     toast("CS RANK launching…","success");me.credits=d.credits_left;$("cv").textContent=d.credits_left;await loadMe();
     clearInterval(pI);pI=setInterval(async()=>{try{const pd=await(await fetch("/api/user/cs_status")).json();const L=pd.lines||[];
       prog({step:pd.playing?3:2,done:pd.playing?4:1,total:4,stage_text:L.length?L[L.length-1].trim().slice(0,70):"CS RANK…"},4);
-      if(!pd.running&&Date.now()-t0>1500){clearInterval(pI);toast(pd.playing?"CS RANK selesai":"CS RANK gagal mula (credit dipulangkan)",pd.playing?"success":"error");await loadMe();setTimeout(closeLd,1200)}}catch(_){}},2000)}
+      if(pd.playing){clearInterval(pI);toast("CS RANK masuk game. Boleh tutup halaman ini.","success");setTimeout(closeLd,1200);csChk()}
+      else if(!pd.running&&Date.now()-t0>1500){clearInterval(pI);toast("CS RANK gagal mula (credit dipulangkan)","error");await loadMe();setTimeout(closeLd,1100);csChk()}}catch(_){}},2000)}
   catch(e){toast("Network error","error");closeLd()}}
 async function launch(){
   const clan=$("g-clan").value.trim(),count=+$("g-count").value,region=$("g-region").value;
@@ -370,6 +374,7 @@ let hold=0;["touchmove","scroll"].forEach(ev=>window.addEventListener(ev,()=>{ho
 setInterval(()=>{if(document.visibilityState!=="visible")return;const s=last?Math.floor((Date.now()-last)/1000)+"s ago":"0s ago";$("lu").textContent=s;$("hl").textContent=s},1000);
 setInterval(()=>{if(document.visibilityState!=="visible"||Date.now()<hold||document.querySelector(".mb.on"))return;if(!$("p-home").classList.contains("on"))return;loadBots()},3000);
 setInterval(()=>{if(document.visibilityState==="visible")loadMe()},25000);
+csChk();setInterval(csChk,10000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")loadBots()});
 loadMe().then(()=>{loadBots();notices()});
 </script>
