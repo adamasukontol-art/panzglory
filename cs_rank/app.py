@@ -242,7 +242,7 @@ async def launch_worker(data, match_mode=MATCH_MODE):
 
 
 REQUEUE_MIN_DELAY = 1.0
-REQUEUE_MAX_DELAY = 15.0
+REQUEUE_MAX_DELAY = 4.0
 FAILED_RETRY_DELAY = 5.0
 
 def next_requeue_delay(rng=random, match_mode=MATCH_MODE):
